@@ -3,27 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>我的书签导航</title>
-  <link rel="icon" type="image/png" href="./favicon.png">
+  <title>我的个人工作台 · 书签导航</title>
+  <link rel="icon" type="image/png" href="./favicon.png" />
   <style>
     :root {
-      --bg: #ffffff;
+      --bg: #f4f6f9;
+      --card-bg: #ffffff;
       --surface: #f1f3f4;
       --surface-hover: #e8eaed;
-      --card-hover: rgba(32, 33, 36, 0.06);
+      --card-hover: rgba(32, 33, 36, 0.05);
       --text: #202124;
       --text-secondary: #5f6368;
       --border: #dadce0;
       --primary: #1a73e8;
       --primary-hover: #1557b0;
-      --shadow: 0 1px 6px rgba(32, 33, 36, 0.16);
+      --shadow: 0 1px 4px rgba(32, 33, 36, 0.1);
       --modal-bg: #ffffff;
       --danger: #d93025;
+      --success: #188038;
     }
 
     [data-theme="dark"] {
-      --bg: #202124;
-      --surface: #303134;
+      --bg: #18191c;
+      --card-bg: #232428;
+      --surface: #2f3136;
       --surface-hover: #3c4043;
       --card-hover: rgba(232, 234, 237, 0.08);
       --text: #e8eaed;
@@ -31,9 +34,10 @@
       --border: #3c4043;
       --primary: #8ab4f8;
       --primary-hover: #aecbfa;
-      --shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
       --modal-bg: #292a2d;
       --danger: #f28b82;
+      --success: #81c995;
     }
 
     * {
@@ -51,28 +55,44 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 20px 24px 64px;
+      padding: 18px 20px 64px;
     }
 
     /* 顶部工具栏 */
     .topbar {
       width: 100%;
-      max-width: 1200px;
+      max-width: 1320px;
       display: flex;
-      justify-content: flex-end;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topbar-actions {
+      display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-      margin-bottom: 28px;
     }
 
     .btn {
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: var(--card-bg);
       color: var(--text);
-      padding: 7px 13px;
-      border-radius: 20px;
-      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 18px;
+      font-size: 12.5px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -109,30 +129,28 @@
     /* 搜索区 */
     .search-section {
       width: 100%;
-      max-width: 620px;
+      max-width: 640px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      margin-bottom: 26px;
+      margin-bottom: 22px;
     }
 
     .search-box {
       width: 100%;
-      height: 46px;
-      border-radius: 24px;
-      background: var(--bg);
+      height: 44px;
+      border-radius: 22px;
+      background: var(--card-bg);
       border: 1px solid var(--border);
       box-shadow: var(--shadow);
       display: flex;
       align-items: center;
       padding: 0 16px;
       gap: 10px;
-      transition: box-shadow 0.2s, background 0.2s;
     }
 
     .search-box:focus-within {
-      border-color: transparent;
-      box-shadow: 0 2px 10px rgba(32, 33, 36, 0.26);
+      border-color: var(--primary);
     }
 
     .engine-select {
@@ -143,7 +161,6 @@
       font-weight: 500;
       cursor: pointer;
       outline: none;
-      padding-right: 4px;
     }
 
     .engine-select option {
@@ -156,7 +173,7 @@
       border: none;
       background: transparent;
       color: var(--text);
-      font-size: 15px;
+      font-size: 14.5px;
       outline: none;
     }
 
@@ -165,33 +182,131 @@
       border: none;
       color: var(--text-secondary);
       cursor: pointer;
-      font-size: 16px;
+      font-size: 15px;
       display: none;
       padding: 2px 6px;
     }
 
-    .search-hint {
-      margin-top: 8px;
-      font-size: 12px;
-      color: var(--text-secondary);
+    /* iGoogle 模块化工作台网格 */
+    .dashboard-grid {
+      width: 100%;
+      max-width: 1320px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      align-items: start;
     }
 
-    /* 分类标签栏 */
-    .category-bar {
-      width: 100%;
-      max-width: 1080px;
+    .dashboard-grid.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    @media (max-width: 960px) {
+      .dashboard-grid,
+      .dashboard-grid.cols-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .widget-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+    }
+
+    .widget-card.span-full {
+      grid-column: 1 / -1;
+    }
+
+    .widget-card.hidden-widget {
+      display: none;
+    }
+
+    .widget-card.widget-dragging {
+      opacity: 0.45;
+    }
+
+    .widget-card.widget-drag-over {
+      outline: 2px dashed var(--primary);
+    }
+
+    .widget-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(127, 127, 127, 0.03);
+    }
+
+    .widget-title-group {
+      display: flex;
+      align-items: center;
       gap: 8px;
-      margin-bottom: 28px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .drag-handle {
+      cursor: grab;
+      color: var(--text-secondary);
+      font-size: 15px;
+      padding: 2px 4px;
+      border-radius: 6px;
+      user-select: none;
+    }
+
+    .drag-handle:hover {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .widget-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .widget-icon-btn {
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .widget-icon-btn:hover {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .widget-body {
+      padding: 16px;
+    }
+
+    .widget-card.collapsed .widget-body {
+      display: none;
+    }
+
+    /* ================= 模块 1：书签导航 ================= */
+    .category-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 16px;
     }
 
     .cat-pill {
-      padding: 6px 15px;
+      padding: 5px 13px;
       border-radius: 999px;
-      font-size: 13px;
+      font-size: 12.5px;
       background: var(--surface);
       color: var(--text-secondary);
       border: 1px solid transparent;
@@ -199,7 +314,7 @@
       transition: all 0.15s;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .cat-pill:hover {
@@ -223,13 +338,10 @@
       opacity: 0.8;
     }
 
-    /* 书签网格 */
-    .grid-container {
-      width: 100%;
-      max-width: 1120px;
+    .bookmark-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-      gap: 10px 6px;
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      gap: 8px 6px;
     }
 
     .bookmark-card {
@@ -237,12 +349,12 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 14px 8px 12px;
+      padding: 12px 6px 10px;
       border-radius: 12px;
       text-decoration: none;
       color: var(--text);
       cursor: pointer;
-      transition: background 0.15s, transform 0.15s;
+      transition: background 0.15s;
       user-select: none;
     }
 
@@ -259,21 +371,21 @@
     }
 
     .icon-circle {
-      width: 48px;
-      height: 48px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       background: var(--surface);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       overflow: hidden;
       flex-shrink: 0;
     }
 
     .icon-circle img {
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       object-fit: contain;
       border-radius: 4px;
     }
@@ -284,7 +396,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 19px;
+      font-size: 18px;
       font-weight: 600;
       color: #fff;
     }
@@ -292,7 +404,7 @@
     .bookmark-title {
       width: 100%;
       text-align: center;
-      font-size: 12.5px;
+      font-size: 12px;
       line-height: 1.35;
       white-space: nowrap;
       overflow: hidden;
@@ -308,9 +420,9 @@
       gap: 2px;
       background: var(--modal-bg);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 7px;
       padding: 2px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
     }
 
     .bookmark-card:hover .card-actions {
@@ -321,11 +433,11 @@
       border: none;
       background: transparent;
       color: var(--text-secondary);
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
       cursor: pointer;
-      font-size: 12px;
+      font-size: 11px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -339,9 +451,173 @@
     .empty-state {
       grid-column: 1 / -1;
       text-align: center;
-      padding: 56px 20px;
+      padding: 36px 16px;
       color: var(--text-secondary);
-      font-size: 14px;
+      font-size: 13px;
+    }
+
+    /* ================= 模块 2：时钟与倒计时 ================= */
+    .clock-display {
+      text-align: center;
+      padding: 6px 0 14px;
+      border-bottom: 1px dashed var(--border);
+      margin-bottom: 14px;
+    }
+
+    .clock-time {
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-date {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .timer-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .timer-presets {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .timer-display {
+      font-size: 30px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+    }
+
+    .timer-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .custom-min-input {
+      width: 64px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12.5px;
+      text-align: center;
+    }
+
+    /* ================= 模块 3：待办与随手便签 ================= */
+    .todo-add-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .todo-input {
+      flex: 1;
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .todo-input:focus {
+      border-color: var(--primary);
+    }
+
+    .todo-list {
+      list-style: none;
+      max-height: 190px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      font-size: 13px;
+    }
+
+    .todo-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .todo-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .todo-item.done .todo-text {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    .todo-del {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 13px;
+      padding: 0 4px;
+    }
+
+    .todo-del:hover {
+      color: var(--danger);
+    }
+
+    .memo-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .memo-area {
+      width: 100%;
+      min-height: 92px;
+      resize: vertical;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.5;
+      outline: none;
+    }
+
+    .memo-area:focus {
+      border-color: var(--primary);
     }
 
     /* 弹窗样式 */
@@ -365,35 +641,35 @@
       max-width: 440px;
       background: var(--modal-bg);
       border-radius: 16px;
-      padding: 22px 24px;
+      padding: 20px 22px;
       box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
       border: 1px solid var(--border);
     }
 
     .modal h3 {
-      font-size: 17px;
-      margin-bottom: 16px;
+      font-size: 16px;
+      margin-bottom: 14px;
     }
 
     .form-group {
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .form-group label {
       display: block;
       font-size: 12.5px;
       color: var(--text-secondary);
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
     .form-control {
       width: 100%;
-      padding: 9px 12px;
+      padding: 8px 11px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
-      font-size: 14px;
+      font-size: 13.5px;
       outline: none;
     }
 
@@ -405,27 +681,28 @@
       display: flex;
       justify-content: flex-end;
       gap: 8px;
-      margin-top: 18px;
+      margin-top: 16px;
     }
 
-    /* 分类管理列表 */
-    .cat-manage-list {
+    .cat-manage-list,
+    .widget-manage-list {
       max-height: 260px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
-    .cat-manage-item {
+    .cat-manage-item,
+    .widget-manage-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 8px 10px;
       background: var(--surface);
       border-radius: 8px;
-      font-size: 13.5px;
+      font-size: 13px;
     }
 
     .cat-add-row {
@@ -433,17 +710,16 @@
       gap: 8px;
     }
 
-    /* 提示气泡 */
     .toast {
       position: fixed;
-      bottom: 24px;
+      bottom: 22px;
       left: 50%;
       transform: translateX(-50%) translateY(20px);
       background: #323232;
       color: #fff;
-      padding: 10px 18px;
+      padding: 9px 16px;
       border-radius: 8px;
-      font-size: 13px;
+      font-size: 12.5px;
       opacity: 0;
       pointer-events: none;
       transition: all 0.25s;
@@ -460,14 +736,18 @@
 
   <!-- 顶部功能栏 -->
   <div class="topbar">
-    <button class="btn btn-primary" id="btnAddBookmark">+ 添加书签</button>
-    <button class="btn" id="btnManageCats">分类管理</button>
-    <button class="btn" id="btnImportBrowserHtml">导入浏览器书签 (HTML)</button>
-    <button class="btn" id="btnExportJson">导出备份</button>
-    <button class="btn" id="btnImportJson">恢复备份</button>
-    <button class="btn" id="btnToggleTheme" title="切换浅色/深色模式">🌓 主题</button>
-    <input type="file" id="fileBrowserHtml" accept=".html,.htm" hidden />
-    <input type="file" id="fileJson" accept=".json" hidden />
+    <div class="brand">🧭 我的自定义主页</div>
+    <div class="topbar-actions">
+      <button class="btn btn-primary" id="btnAddBookmark">+ 添加书签</button>
+      <button class="btn" id="btnManageCats">分类管理</button>
+      <button class="btn" id="btnCustomizeWidgets">🧩 模块与布局</button>
+      <button class="btn" id="btnImportBrowserHtml">导入浏览器书签</button>
+      <button class="btn" id="btnExportJson">导出备份</button>
+      <button class="btn" id="btnImportJson">恢复备份</button>
+      <button class="btn" id="btnToggleTheme">🌓 主题</button>
+      <input type="file" id="fileBrowserHtml" accept=".html,.htm" hidden />
+      <input type="file" id="fileJson" accept=".json" hidden />
+    </div>
   </div>
 
   <!-- 搜索区 -->
@@ -483,19 +763,95 @@
         type="text"
         class="search-input"
         id="searchInput"
-        placeholder="输入关键词筛选书签，或按回车直接网页搜索..."
+        placeholder="输入关键词实时筛选书签，或按回车网页搜索..."
         autocomplete="off"
       />
       <button class="clear-search" id="btnClearSearch" title="清空">✕</button>
     </div>
-    <div class="search-hint">支持实时过滤书签 · 鼠标悬停卡片可编辑/删除 · 拖拽卡片可调整顺序</div>
   </div>
 
-  <!-- 分类栏 -->
-  <div class="category-bar" id="categoryBar"></div>
+  <!-- iGoogle 可拖拽模块容器 -->
+  <div class="dashboard-grid" id="dashboardGrid">
 
-  <!-- 书签网格 -->
-  <div class="grid-container" id="bookmarkGrid"></div>
+    <!-- 模块 1：书签导航卡片 -->
+    <section class="widget-card span-full" data-widget-id="bookmarks">
+      <div class="widget-header">
+        <div class="widget-title-group">
+          <span class="drag-handle" title="按住拖拽调整模块位置">⋮⋮</span>
+          <span>🔖 书签导航</span>
+        </div>
+        <div class="widget-controls">
+          <button class="widget-icon-btn" data-action="toggle-span" title="切换半宽/通栏">通栏/半宽</button>
+          <button class="widget-icon-btn" data-action="collapse">折叠</button>
+        </div>
+      </div>
+      <div class="widget-body">
+        <div class="category-bar" id="categoryBar"></div>
+        <div class="bookmark-grid" id="bookmarkGrid"></div>
+      </div>
+    </section>
+
+    <!-- 模块 2：时钟与专注倒计时 -->
+    <section class="widget-card" data-widget-id="clockTimer">
+      <div class="widget-header">
+        <div class="widget-title-group">
+          <span class="drag-handle" title="按住拖拽调整模块位置">⋮⋮</span>
+          <span>⏰ 时钟与倒计时</span>
+        </div>
+        <div class="widget-controls">
+          <button class="widget-icon-btn" data-action="toggle-span" title="切换半宽/通栏">通栏/半宽</button>
+          <button class="widget-icon-btn" data-action="collapse">折叠</button>
+        </div>
+      </div>
+      <div class="widget-body">
+        <div class="clock-display">
+          <div class="clock-time" id="liveClock">00:00:00</div>
+          <div class="clock-date" id="liveDate">加载日期中...</div>
+        </div>
+        <div class="timer-box">
+          <div class="timer-presets">
+            <button class="btn" data-preset="25">专注 25m</button>
+            <button class="btn" data-preset="5">短休 5m</button>
+            <button class="btn" data-preset="45">深度 45m</button>
+          </div>
+          <div class="timer-display" id="timerDisplay">25:00</div>
+          <div class="timer-controls">
+            <button class="btn btn-primary" id="btnTimerStart">开始</button>
+            <button class="btn" id="btnTimerReset">重置</button>
+            <input type="number" class="custom-min-input" id="customMinInput" min="1" max="180" value="15" title="自定义分钟" />
+            <button class="btn" id="btnSetCustomMin">设分钟</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 模块 3：待办清单与随手便签 -->
+    <section class="widget-card" data-widget-id="todoMemo">
+      <div class="widget-header">
+        <div class="widget-title-group">
+          <span class="drag-handle" title="按住拖拽调整模块位置">⋮⋮</span>
+          <span>📝 待办与随手便签</span>
+        </div>
+        <div class="widget-controls">
+          <button class="widget-icon-btn" data-action="toggle-span" title="切换半宽/通栏">通栏/半宽</button>
+          <button class="widget-icon-btn" data-action="collapse">折叠</button>
+        </div>
+      </div>
+      <div class="widget-body">
+        <div class="todo-add-row">
+          <input type="text" class="todo-input" id="todoInput" placeholder="添加一条待办事项，按回车确认..." />
+          <button class="btn btn-primary" id="btnAddTodo">添加</button>
+        </div>
+        <ul class="todo-list" id="todoList"></ul>
+        <div class="memo-label">
+          <span>随手便签（输入即自动保存）</span>
+          <span id="memoStatus">已保存</span>
+        </div>
+        <textarea class="memo-area" id="memoArea" placeholder="在这里记录临时想法、灵感或剪贴内容..."></textarea>
+      </div>
+    </section>
+
+  </div>
 
   <!-- 添加 / 编辑书签弹窗 -->
   <div class="modal-backdrop" id="bookmarkModal">
@@ -540,14 +896,42 @@
     </div>
   </div>
 
+  <!-- 模块与布局管理弹窗 -->
+  <div class="modal-backdrop" id="widgetModal">
+    <div class="modal">
+      <h3>自定义工作台模块与布局</h3>
+      <div class="form-group">
+        <label>桌面端列数布局</label>
+        <select class="form-control" id="gridColsSelect">
+          <option value="2">2 列网格布局（推荐）</option>
+          <option value="3">3 列网格布局</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>显示 / 隐藏模块（也可以直接拖拽模块标题栏的 ⋮⋮ 调整顺序）</label>
+        <div class="widget-manage-list" id="widgetManageList"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnResetLayout">恢复默认排版</button>
+        <button class="btn btn-primary" id="btnCloseWidgetModal">完成</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'custom_google_bookmarks_v1';
+    const STORAGE_KEY = 'custom_igoogle_dashboard_v2';
+    const LEGACY_KEY = 'custom_google_bookmarks_v1';
     const THEME_KEY = 'custom_google_bookmarks_theme';
 
-    // 默认演示数据
-    const DEFAULT_DATA = {
+    const WIDGET_META = {
+      bookmarks: { name: '🔖 书签导航' },
+      clockTimer: { name: '⏰ 时钟与倒计时' },
+      todoMemo: { name: '📝 待办与随手便签' }
+    };
+
+    const DEFAULT_STATE = {
       categories: ['常用', '设计灵感', '效率工具', '开发资源', '影音阅读'],
       bookmarks: [
         { id: '1', title: 'Google', url: 'https://www.google.com', category: '常用', icon: '' },
@@ -559,16 +943,27 @@
         { id: '7', title: 'Notion', url: 'https://www.notion.so', category: '效率工具', icon: '' },
         { id: '8', title: 'DeepL 翻译', url: 'https://www.deepl.com', category: '效率工具', icon: '' },
         { id: '9', title: 'Figma', url: 'https://www.figma.com', category: '设计灵感', icon: '' },
-        { id: '10', title: '哔哩哔哩', url: 'https://www.bilibili.com', category: '影音阅读', icon: '' },
-        { id: '11', title: '小红书', url: 'https://www.xiaohongshu.com', category: '常用', icon: '' },
-        { id: '12', title: 'MDN 文档', url: 'https://developer.mozilla.org', category: '开发资源', icon: '' }
-      ]
+        { id: '10', title: '哔哩哔哩', url: 'https://www.bilibili.com', category: '影音阅读', icon: '' }
+      ],
+      todos: [
+        { id: 't1', text: '整理常用网站书签分类', done: false },
+        { id: 't2', text: '点击右上角导出一次 JSON 备份', done: false }
+      ],
+      memo: '',
+      layout: {
+        cols: 2,
+        order: ['bookmarks', 'clockTimer', 'todoMemo'],
+        hidden: [],
+        collapsed: [],
+        spanFull: ['bookmarks']
+      }
     };
 
     let state = loadState();
     let activeCategory = 'ALL';
     let searchQuery = '';
-    let draggedId = null;
+    let draggedBookmarkId = null;
+    let draggedWidgetId = null;
 
     // 初始化主题
     const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
@@ -577,15 +972,40 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_DATA);
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed.categories) || !Array.isArray(parsed.bookmarks)) {
-          return structuredClone(DEFAULT_DATA);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return mergeWithDefault(parsed);
         }
-        return parsed;
+        // 自动兼容迁移旧版 v1 书签数据
+        const legacyRaw = localStorage.getItem(LEGACY_KEY);
+        if (legacyRaw) {
+          const legacy = JSON.parse(legacyRaw);
+          return mergeWithDefault({
+            categories: legacy.categories,
+            bookmarks: legacy.bookmarks
+          });
+        }
+        return structuredClone(DEFAULT_STATE);
       } catch {
-        return structuredClone(DEFAULT_DATA);
+        return structuredClone(DEFAULT_STATE);
       }
+    }
+
+    function mergeWithDefault(parsed) {
+      const base = structuredClone(DEFAULT_STATE);
+      return {
+        categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : base.categories,
+        bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : base.bookmarks,
+        todos: Array.isArray(parsed.todos) ? parsed.todos : base.todos,
+        memo: typeof parsed.memo === 'string' ? parsed.memo : '',
+        layout: {
+          cols: parsed.layout?.cols === 3 ? 3 : 2,
+          order: Array.isArray(parsed.layout?.order) && parsed.layout.order.length ? parsed.layout.order : base.layout.order,
+          hidden: Array.isArray(parsed.layout?.hidden) ? parsed.layout.hidden : [],
+          collapsed: Array.isArray(parsed.layout?.collapsed) ? parsed.layout.collapsed : [],
+          spanFull: Array.isArray(parsed.layout?.spanFull) ? parsed.layout.spanFull : base.layout.spanFull
+        }
+      };
     }
 
     function saveState() {
@@ -597,15 +1017,114 @@
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(el._timer);
-      el._timer = setTimeout(() => el.classList.remove('show'), 2600);
+      el._timer = setTimeout(() => el.classList.remove('show'), 2500);
     }
 
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    /* ================= 仪表盘布局与模块拖拽 ================= */
+    function applyLayout() {
+      const grid = document.getElementById('dashboardGrid');
+      grid.classList.toggle('cols-3', state.layout.cols === 3);
+
+      // 确保所有已知模块都在 order 中
+      Object.keys(WIDGET_META).forEach(id => {
+        if (!state.layout.order.includes(id)) state.layout.order.push(id);
+      });
+
+      state.layout.order.forEach(id => {
+        const card = grid.querySelector(`.widget-card[data-widget-id="${id}"]`);
+        if (!card) return;
+        grid.appendChild(card);
+        card.classList.toggle('hidden-widget', state.layout.hidden.includes(id));
+        card.classList.toggle('collapsed', state.layout.collapsed.includes(id));
+        card.classList.toggle('span-full', state.layout.spanFull.includes(id));
+        const collapseBtn = card.querySelector('[data-action="collapse"]');
+        if (collapseBtn) {
+          collapseBtn.textContent = state.layout.collapsed.includes(id) ? '展开' : '折叠';
+        }
+      });
+    }
+
+    function initWidgetInteractions() {
+      const cards = document.querySelectorAll('.widget-card');
+      cards.forEach(card => {
+        const id = card.dataset.widgetId;
+        const handle = card.querySelector('.drag-handle');
+
+        handle.addEventListener('mousedown', () => {
+          card.setAttribute('draggable', 'true');
+        });
+        handle.addEventListener('mouseup', () => {
+          card.removeAttribute('draggable');
+        });
+
+        card.addEventListener('dragstart', (e) => {
+          if (draggedBookmarkId) return;
+          draggedWidgetId = id;
+          card.classList.add('widget-dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+
+        card.addEventListener('dragend', () => {
+          draggedWidgetId = null;
+          card.removeAttribute('draggable');
+          card.classList.remove('widget-dragging');
+          document.querySelectorAll('.widget-card').forEach(c => c.classList.remove('widget-drag-over'));
+        });
+
+        card.addEventListener('dragover', (e) => {
+          if (!draggedWidgetId || draggedWidgetId === id) return;
+          e.preventDefault();
+          card.classList.add('widget-drag-over');
+        });
+
+        card.addEventListener('dragleave', () => {
+          card.classList.remove('widget-drag-over');
+        });
+
+        card.addEventListener('drop', (e) => {
+          if (!draggedWidgetId || draggedWidgetId === id) return;
+          e.preventDefault();
+          card.classList.remove('widget-drag-over');
+          const fromIdx = state.layout.order.indexOf(draggedWidgetId);
+          const toIdx = state.layout.order.indexOf(id);
+          if (fromIdx > -1 && toIdx > -1) {
+            const [moved] = state.layout.order.splice(fromIdx, 1);
+            state.layout.order.splice(toIdx, 0, moved);
+            saveState();
+            applyLayout();
+          }
+        });
+
+        // 折叠与通栏切换按钮
+        card.querySelector('[data-action="collapse"]').addEventListener('click', () => {
+          const idx = state.layout.collapsed.indexOf(id);
+          if (idx > -1) state.layout.collapsed.splice(idx, 1);
+          else state.layout.collapsed.push(id);
+          saveState();
+          applyLayout();
+        });
+
+        card.querySelector('[data-action="toggle-span"]').addEventListener('click', () => {
+          const idx = state.layout.spanFull.indexOf(id);
+          if (idx > -1) state.layout.spanFull.splice(idx, 1);
+          else state.layout.spanFull.push(id);
+          saveState();
+          applyLayout();
+        });
+      });
+    }
+
+    /* ================= 模块 1：书签核心逻辑 ================= */
     function normalizeUrl(url) {
       let trimmed = url.trim();
       if (!trimmed) return '';
-      if (!/^https?:\/\//i.test(trimmed)) {
-        trimmed = 'https://' + trimmed;
-      }
+      if (!/^https?:\/\//i.test(trimmed)) trimmed = 'https://' + trimmed;
       return trimmed;
     }
 
@@ -621,13 +1140,10 @@
     function getAvatarColor(str) {
       const colors = ['#1a73e8', '#d93025', '#188038', '#e37400', '#9334e6', '#007b83', '#c5221f', '#3f51b5'];
       let hash = 0;
-      for (let i = 0; i < str.length; i++) {
-        hash = str.charCodeAt(i) + ((hash << 5) - hash);
-      }
+      for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
       return colors[Math.abs(hash) % colors.length];
     }
 
-    // 渲染分类栏
     function renderCategories() {
       const bar = document.getElementById('categoryBar');
       bar.innerHTML = '';
@@ -637,7 +1153,7 @@
       allPill.innerHTML = `全部 <span class="cat-count">${state.bookmarks.length}</span>`;
       allPill.onclick = () => {
         activeCategory = 'ALL';
-        renderAll();
+        renderBookmarksView();
       };
       bar.appendChild(allPill);
 
@@ -648,13 +1164,12 @@
         pill.innerHTML = `${escapeHtml(cat)} <span class="cat-count">${count}</span>`;
         pill.onclick = () => {
           activeCategory = cat;
-          renderAll();
+          renderBookmarksView();
         };
         bar.appendChild(pill);
       });
     }
 
-    // 渲染书签网格
     function renderBookmarks() {
       const grid = document.getElementById('bookmarkGrid');
       grid.innerHTML = '';
@@ -667,7 +1182,7 @@
       });
 
       if (filtered.length === 0) {
-        grid.innerHTML = `<div class="empty-state">当前分类或搜索条件下没有找到书签，点击右上角「+ 添加书签」或「导入浏览器书签」开始使用吧。</div>`;
+        grid.innerHTML = `<div class="empty-state">当前分类或搜索条件下没有找到书签，点击顶部「+ 添加书签」或「导入浏览器书签」。</div>`;
         return;
       }
 
@@ -675,39 +1190,37 @@
         const card = document.createElement('div');
         card.className = 'bookmark-card';
         card.draggable = true;
-        card.dataset.id = bm.id;
         card.title = `${bm.title}\n${bm.url}`;
 
-        // 点击跳转
         card.addEventListener('click', (e) => {
           if (e.target.closest('.card-actions')) return;
           window.open(bm.url, '_blank', 'noopener');
         });
 
-        // 拖拽排序
-        card.addEventListener('dragstart', () => {
-          draggedId = bm.id;
+        card.addEventListener('dragstart', (e) => {
+          e.stopPropagation();
+          draggedBookmarkId = bm.id;
           card.classList.add('dragging');
         });
-        card.addEventListener('dragend', () => {
-          draggedId = null;
+        card.addEventListener('dragend', (e) => {
+          e.stopPropagation();
+          draggedBookmarkId = null;
           card.classList.remove('dragging');
           document.querySelectorAll('.bookmark-card').forEach(el => el.classList.remove('drag-over'));
         });
         card.addEventListener('dragover', (e) => {
+          if (!draggedBookmarkId || draggedBookmarkId === bm.id) return;
           e.preventDefault();
-          if (draggedId && draggedId !== bm.id) {
-            card.classList.add('drag-over');
-          }
+          e.stopPropagation();
+          card.classList.add('drag-over');
         });
-        card.addEventListener('dragleave', () => {
-          card.classList.remove('drag-over');
-        });
+        card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
         card.addEventListener('drop', (e) => {
+          if (!draggedBookmarkId || draggedBookmarkId === bm.id) return;
           e.preventDefault();
+          e.stopPropagation();
           card.classList.remove('drag-over');
-          if (!draggedId || draggedId === bm.id) return;
-          const fromIdx = state.bookmarks.findIndex(item => item.id === draggedId);
+          const fromIdx = state.bookmarks.findIndex(item => item.id === draggedBookmarkId);
           const toIdx = state.bookmarks.findIndex(item => item.id === bm.id);
           if (fromIdx > -1 && toIdx > -1) {
             const [moved] = state.bookmarks.splice(fromIdx, 1);
@@ -717,10 +1230,8 @@
           }
         });
 
-        // 图标容器
         const iconCircle = document.createElement('div');
         iconCircle.className = 'icon-circle';
-
         const img = document.createElement('img');
         img.src = bm.icon || getFaviconUrl(bm.url);
         img.alt = bm.title;
@@ -730,12 +1241,10 @@
         };
         iconCircle.appendChild(img);
 
-        // 标题
         const titleEl = document.createElement('div');
         titleEl.className = 'bookmark-title';
         titleEl.textContent = bm.title;
 
-        // 悬浮编辑/删除按钮
         const actions = document.createElement('div');
         actions.className = 'card-actions';
 
@@ -757,14 +1266,13 @@
           if (confirm(`确定删除书签「${bm.title}」吗？`)) {
             state.bookmarks = state.bookmarks.filter(item => item.id !== bm.id);
             saveState();
-            renderAll();
+            renderBookmarksView();
             showToast('已删除书签');
           }
         };
 
         actions.appendChild(editBtn);
         actions.appendChild(delBtn);
-
         card.appendChild(actions);
         card.appendChild(iconCircle);
         card.appendChild(titleEl);
@@ -772,18 +1280,162 @@
       });
     }
 
-    function renderAll() {
+    function renderBookmarksView() {
       renderCategories();
       renderBookmarks();
     }
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
+    /* ================= 模块 2：时钟与倒计时 ================= */
+    function updateLiveClock() {
+      const now = new Date();
+      const timeStr = now.toTimeString().slice(0, 8);
+      const weeks = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+      const dateStr = `${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日 · ${weeks[now.getDay()]}`;
+      document.getElementById('liveClock').textContent = timeStr;
+      document.getElementById('liveDate').textContent = dateStr;
+    }
+    setInterval(updateLiveClock, 1000);
+    updateLiveClock();
+
+    let timerDefaultSeconds = 25 * 60;
+    let timerRemaining = timerDefaultSeconds;
+    let timerInterval = null;
+
+    function renderTimer() {
+      const m = String(Math.floor(timerRemaining / 60)).padStart(2, '0');
+      const s = String(timerRemaining % 60).padStart(2, '0');
+      document.getElementById('timerDisplay').textContent = `${m}:${s}`;
     }
 
-    // 搜索逻辑
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      document.getElementById('btnTimerStart').textContent = '开始';
+    }
+
+    document.getElementById('btnTimerStart').onclick = () => {
+      if (timerInterval) {
+        stopTimer();
+        return;
+      }
+      if (timerRemaining <= 0) timerRemaining = timerDefaultSeconds;
+      document.getElementById('btnTimerStart').textContent = '暂停';
+      timerInterval = setInterval(() => {
+        timerRemaining--;
+        renderTimer();
+        if (timerRemaining <= 0) {
+          stopTimer();
+          showToast('⏰ 倒计时结束！');
+          try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            osc.frequency.value = 660;
+            osc.connect(ctx.destination);
+            osc.start();
+            setTimeout(() => osc.stop(), 400);
+          } catch {}
+        }
+      }, 1000);
+    };
+
+    document.getElementById('btnTimerReset').onclick = () => {
+      stopTimer();
+      timerRemaining = timerDefaultSeconds;
+      renderTimer();
+    };
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.onclick = () => {
+        stopTimer();
+        timerDefaultSeconds = Number(btn.dataset.preset) * 60;
+        timerRemaining = timerDefaultSeconds;
+        renderTimer();
+      };
+    });
+
+    document.getElementById('btnSetCustomMin').onclick = () => {
+      const mins = Math.max(1, Math.min(180, Number(document.getElementById('customMinInput').value) || 15));
+      stopTimer();
+      timerDefaultSeconds = mins * 60;
+      timerRemaining = timerDefaultSeconds;
+      renderTimer();
+    };
+
+    /* ================= 模块 3：待办清单与便签 ================= */
+    function renderTodos() {
+      const list = document.getElementById('todoList');
+      list.innerHTML = '';
+      if (state.todos.length === 0) {
+        list.innerHTML = `<li style="color:var(--text-secondary);font-size:12.5px;text-align:center;padding:10px 0;">暂无待办事项</li>`;
+        return;
+      }
+      state.todos.forEach(todo => {
+        const li = document.createElement('li');
+        li.className = `todo-item ${todo.done ? 'done' : ''}`;
+
+        const left = document.createElement('label');
+        left.className = 'todo-left';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = todo.done;
+        cb.onchange = () => {
+          todo.done = cb.checked;
+          saveState();
+          renderTodos();
+        };
+        const span = document.createElement('span');
+        span.className = 'todo-text';
+        span.textContent = todo.text;
+        left.appendChild(cb);
+        left.appendChild(span);
+
+        const del = document.createElement('button');
+        del.className = 'todo-del';
+        del.textContent = '✕';
+        del.title = '删除';
+        del.onclick = () => {
+          state.todos = state.todos.filter(t => t.id !== todo.id);
+          saveState();
+          renderTodos();
+        };
+
+        li.appendChild(left);
+        li.appendChild(del);
+        list.appendChild(li);
+      });
+    }
+
+    function addTodoItem() {
+      const input = document.getElementById('todoInput');
+      const text = input.value.trim();
+      if (!text) return;
+      state.todos.unshift({ id: 't' + Date.now(), text, done: false });
+      input.value = '';
+      saveState();
+      renderTodos();
+    }
+
+    document.getElementById('btnAddTodo').onclick = addTodoItem;
+    document.getElementById('todoInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addTodoItem();
+    });
+
+    const memoArea = document.getElementById('memoArea');
+    memoArea.value = state.memo || '';
+    memoArea.addEventListener('input', () => {
+      state.memo = memoArea.value;
+      saveState();
+      const status = document.getElementById('memoStatus');
+      status.textContent = '保存中...';
+      clearTimeout(memoArea._timer);
+      memoArea._timer = setTimeout(() => {
+        status.textContent = '已保存';
+      }, 400);
+    });
+
+    /* ================= 搜索、弹窗与导入导出 ================= */
     const searchInput = document.getElementById('searchInput');
     const btnClearSearch = document.getElementById('btnClearSearch');
 
@@ -800,21 +1452,19 @@
       }
     });
 
-    btnClearSearch.addEventListener('click', () => {
+    btnClearSearch.onclick = () => {
       searchInput.value = '';
       searchQuery = '';
       btnClearSearch.style.display = 'none';
       renderBookmarks();
       searchInput.focus();
-    });
+    };
 
-    // 添加 / 编辑书签弹窗
+    // 书签弹窗
     const bookmarkModal = document.getElementById('bookmarkModal');
-
     function openBookmarkModal(bm = null) {
       const select = document.getElementById('bmCategory');
       select.innerHTML = state.categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-
       if (bm) {
         document.getElementById('bookmarkModalTitle').textContent = '编辑书签';
         document.getElementById('editBookmarkId').value = bm.id;
@@ -828,9 +1478,7 @@
         document.getElementById('bmUrl').value = '';
         document.getElementById('bmTitle').value = '';
         document.getElementById('bmIcon').value = '';
-        if (activeCategory !== 'ALL' && state.categories.includes(activeCategory)) {
-          select.value = activeCategory;
-        }
+        if (activeCategory !== 'ALL' && state.categories.includes(activeCategory)) select.value = activeCategory;
       }
       bookmarkModal.classList.add('open');
       document.getElementById('bmUrl').focus();
@@ -838,54 +1486,31 @@
 
     document.getElementById('btnAddBookmark').onclick = () => openBookmarkModal(null);
     document.getElementById('btnCancelBookmark').onclick = () => bookmarkModal.classList.remove('open');
-
     document.getElementById('btnSaveBookmark').onclick = () => {
       const id = document.getElementById('editBookmarkId').value;
       const url = normalizeUrl(document.getElementById('bmUrl').value);
       let title = document.getElementById('bmTitle').value.trim();
       const category = document.getElementById('bmCategory').value || state.categories[0] || '常用';
       const icon = document.getElementById('bmIcon').value.trim();
-
-      if (!url) {
-        alert('请输入有效的网址');
-        return;
-      }
+      if (!url) return alert('请输入有效的网址');
       if (!title) {
-        try {
-          title = new URL(url).hostname.replace(/^www\./, '');
-        } catch {
-          title = url;
-        }
+        try { title = new URL(url).hostname.replace(/^www\./, ''); } catch { title = url; }
       }
-
       if (id) {
         const target = state.bookmarks.find(b => b.id === id);
-        if (target) {
-          target.url = url;
-          target.title = title;
-          target.category = category;
-          target.icon = icon;
-        }
+        if (target) Object.assign(target, { url, title, category, icon });
         showToast('书签已更新');
       } else {
-        state.bookmarks.unshift({
-          id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
-          url,
-          title,
-          category,
-          icon
-        });
+        state.bookmarks.unshift({ id: Date.now().toString() + Math.random().toString(36).slice(2, 6), url, title, category, icon });
         showToast('已添加书签');
       }
-
       saveState();
       bookmarkModal.classList.remove('open');
-      renderAll();
+      renderBookmarksView();
     };
 
     // 分类管理弹窗
     const catModal = document.getElementById('catModal');
-
     function renderCatManageList() {
       const list = document.getElementById('catManageList');
       list.innerHTML = '';
@@ -893,52 +1518,41 @@
         const item = document.createElement('div');
         item.className = 'cat-manage-item';
         item.innerHTML = `<span>${escapeHtml(cat)}</span>`;
-
         const btnGroup = document.createElement('div');
         btnGroup.style.display = 'flex';
         btnGroup.style.gap = '6px';
 
         const renameBtn = document.createElement('button');
         renameBtn.className = 'btn';
-        renameBtn.style.padding = '3px 9px';
+        renameBtn.style.padding = '3px 8px';
         renameBtn.textContent = '重命名';
         renameBtn.onclick = () => {
           const newName = prompt('输入新的分类名称：', cat);
           if (!newName || !newName.trim() || newName.trim() === cat) return;
           const trimmed = newName.trim();
-          if (state.categories.includes(trimmed)) {
-            alert('该分类名称已存在');
-            return;
-          }
+          if (state.categories.includes(trimmed)) return alert('该分类名称已存在');
           state.categories[idx] = trimmed;
-          state.bookmarks.forEach(b => {
-            if (b.category === cat) b.category = trimmed;
-          });
+          state.bookmarks.forEach(b => { if (b.category === cat) b.category = trimmed; });
           if (activeCategory === cat) activeCategory = trimmed;
           saveState();
           renderCatManageList();
-          renderAll();
+          renderBookmarksView();
         };
 
         const delBtn = document.createElement('button');
         delBtn.className = 'btn btn-danger';
-        delBtn.style.padding = '3px 9px';
+        delBtn.style.padding = '3px 8px';
         delBtn.textContent = '删除';
         delBtn.onclick = () => {
-          if (state.categories.length <= 1) {
-            alert('至少需要保留一个分类');
-            return;
-          }
-          if (!confirm(`确定删除分类「${cat}」？该分类下的书签将自动归入「${state.categories[0] === cat ? state.categories[1] : state.categories[0]}」。`)) return;
+          if (state.categories.length <= 1) return alert('至少需要保留一个分类');
           const fallbackCat = state.categories[0] === cat ? state.categories[1] : state.categories[0];
+          if (!confirm(`确定删除分类「${cat}」？其下书签将归入「${fallbackCat}」。`)) return;
           state.categories.splice(idx, 1);
-          state.bookmarks.forEach(b => {
-            if (b.category === cat) b.category = fallbackCat;
-          });
+          state.bookmarks.forEach(b => { if (b.category === cat) b.category = fallbackCat; });
           if (activeCategory === cat) activeCategory = 'ALL';
           saveState();
           renderCatManageList();
-          renderAll();
+          renderBookmarksView();
         };
 
         btnGroup.appendChild(renameBtn);
@@ -953,40 +1567,79 @@
       catModal.classList.add('open');
     };
     document.getElementById('btnCloseCatModal').onclick = () => catModal.classList.remove('open');
-
     document.getElementById('btnAddCat').onclick = () => {
       const input = document.getElementById('newCatInput');
       const name = input.value.trim();
       if (!name) return;
-      if (state.categories.includes(name)) {
-        alert('该分类已存在');
-        return;
-      }
+      if (state.categories.includes(name)) return alert('该分类已存在');
       state.categories.push(name);
       input.value = '';
       saveState();
       renderCatManageList();
-      renderAll();
+      renderBookmarksView();
       showToast(`已新增分类「${name}」`);
     };
 
-    // 解析 Chrome / Edge 导出的标准 Netscape Bookmark HTML 文件
+    // 模块与布局自定义弹窗
+    const widgetModal = document.getElementById('widgetModal');
+    function renderWidgetManageList() {
+      document.getElementById('gridColsSelect').value = String(state.layout.cols);
+      const list = document.getElementById('widgetManageList');
+      list.innerHTML = '';
+      state.layout.order.forEach(id => {
+        const meta = WIDGET_META[id];
+        if (!meta) return;
+        const item = document.createElement('div');
+        item.className = 'widget-manage-item';
+        const isVisible = !state.layout.hidden.includes(id);
+        item.innerHTML = `<span>${meta.name}</span>`;
+        const toggleBtn = document.createElement('button');
+        toggleBtn.className = isVisible ? 'btn btn-primary' : 'btn';
+        toggleBtn.style.padding = '3px 10px';
+        toggleBtn.textContent = isVisible ? '显示中' : '已隐藏';
+        toggleBtn.onclick = () => {
+          const idx = state.layout.hidden.indexOf(id);
+          if (idx > -1) state.layout.hidden.splice(idx, 1);
+          else state.layout.hidden.push(id);
+          saveState();
+          applyLayout();
+          renderWidgetManageList();
+        };
+        item.appendChild(toggleBtn);
+        list.appendChild(item);
+      });
+    }
+
+    document.getElementById('btnCustomizeWidgets').onclick = () => {
+      renderWidgetManageList();
+      widgetModal.classList.add('open');
+    };
+    document.getElementById('btnCloseWidgetModal').onclick = () => widgetModal.classList.remove('open');
+    document.getElementById('gridColsSelect').onchange = (e) => {
+      state.layout.cols = Number(e.target.value) === 3 ? 3 : 2;
+      saveState();
+      applyLayout();
+    };
+    document.getElementById('btnResetLayout').onclick = () => {
+      state.layout = structuredClone(DEFAULT_STATE.layout);
+      saveState();
+      applyLayout();
+      renderWidgetManageList();
+      showToast('已恢复默认模块布局');
+    };
+
+    // 导入 Chrome / Edge HTML 书签
     const fileBrowserHtml = document.getElementById('fileBrowserHtml');
     document.getElementById('btnImportBrowserHtml').onclick = () => fileBrowserHtml.click();
-
     fileBrowserHtml.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
-        const htmlText = ev.target.result;
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(htmlText, 'text/html');
-
+        const doc = new DOMParser().parseFromString(ev.target.result, 'text/html');
         const existingUrls = new Set(state.bookmarks.map(b => b.url));
         let importedCount = 0;
 
-        // 递归遍历 <DL> 文件夹结构，将文件夹名称映射为分类
         function traverseDl(dlElement, currentFolder) {
           const children = Array.from(dlElement.children);
           for (let i = 0; i < children.length; i++) {
@@ -995,27 +1648,20 @@
               const h3 = node.querySelector(':scope > H3');
               const a = node.querySelector(':scope > A');
               const subDl = node.querySelector(':scope > DL');
-
               if (h3) {
                 const folderName = h3.textContent.trim();
-                // 跳过浏览器自带顶层根容器名称，保留实际子文件夹名
                 const nextFolder = ['书签栏', 'Bookmarks bar', '其他书签', 'Other bookmarks', '收藏夹栏'].includes(folderName)
                   ? currentFolder
                   : (folderName || currentFolder);
-                if (subDl) {
-                  traverseDl(subDl, nextFolder);
-                } else if (children[i + 1] && children[i + 1].tagName === 'DL') {
-                  traverseDl(children[i + 1], nextFolder);
-                }
+                if (subDl) traverseDl(subDl, nextFolder);
+                else if (children[i + 1] && children[i + 1].tagName === 'DL') traverseDl(children[i + 1], nextFolder);
               } else if (a) {
                 const href = a.getAttribute('HREF') || a.getAttribute('href') || '';
                 const title = a.textContent.trim() || href;
                 const icon = a.getAttribute('ICON') || a.getAttribute('icon') || '';
                 if (/^https?:\/\//i.test(href) && !existingUrls.has(href)) {
                   const targetCat = currentFolder || state.categories[0] || '导入书签';
-                  if (!state.categories.includes(targetCat)) {
-                    state.categories.push(targetCat);
-                  }
+                  if (!state.categories.includes(targetCat)) state.categories.push(targetCat);
                   state.bookmarks.push({
                     id: Date.now().toString() + Math.random().toString(36).slice(2, 7),
                     title,
@@ -1032,33 +1678,29 @@
         }
 
         const rootDls = doc.querySelectorAll('body > dl, dl');
-        if (rootDls.length > 0) {
-          traverseDl(rootDls[0], state.categories[0] || '导入书签');
-        }
-
+        if (rootDls.length > 0) traverseDl(rootDls[0], state.categories[0] || '导入书签');
         saveState();
-        renderAll();
-        showToast(`成功导入 ${importedCount} 个新书签（已自动去重与归类）`);
+        renderBookmarksView();
+        showToast(`成功导入 ${importedCount} 个新书签`);
         fileBrowserHtml.value = '';
       };
       reader.readAsText(file, 'utf-8');
     });
 
-    // 导出 / 恢复 JSON 备份
+    // JSON 全量备份与恢复（包含书签、待办、便签与模块布局）
     document.getElementById('btnExportJson').onclick = () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `bookmarks-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `dashboard-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('已导出 JSON 备份文件');
+      showToast('已导出全量备份文件');
     };
 
     const fileJson = document.getElementById('fileJson');
     document.getElementById('btnImportJson').onclick = () => fileJson.click();
-
     fileJson.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1066,23 +1708,23 @@
       reader.onload = (ev) => {
         try {
           const parsed = JSON.parse(ev.target.result);
-          if (!Array.isArray(parsed.categories) || !Array.isArray(parsed.bookmarks)) {
-            throw new Error('格式错误');
-          }
-          state = parsed;
+          state = mergeWithDefault(parsed);
           activeCategory = 'ALL';
           saveState();
-          renderAll();
+          applyLayout();
+          renderBookmarksView();
+          renderTodos();
+          memoArea.value = state.memo || '';
           showToast('备份已成功恢复');
         } catch {
-          alert('备份文件格式无效，请选择正确的 JSON 备份文件。');
+          alert('备份文件格式无效');
         }
         fileJson.value = '';
       };
       reader.readAsText(file, 'utf-8');
     });
 
-    // 深浅色主题切换
+    // 深浅色切换
     document.getElementById('btnToggleTheme').onclick = () => {
       const current = document.documentElement.getAttribute('data-theme');
       const next = current === 'dark' ? 'light' : 'dark';
@@ -1090,14 +1732,18 @@
       localStorage.setItem(THEME_KEY, next);
     };
 
-    // 点击遮罩关闭弹窗
-    [bookmarkModal, catModal].forEach(modal => {
+    [bookmarkModal, catModal, widgetModal].forEach(modal => {
       modal.addEventListener('click', (e) => {
         if (e.target === modal) modal.classList.remove('open');
       });
     });
 
-    renderAll();
+    // 初始化渲染
+    initWidgetInteractions();
+    applyLayout();
+    renderBookmarksView();
+    renderTodos();
+    renderTimer();
   </script>
 </body>
 </html>
