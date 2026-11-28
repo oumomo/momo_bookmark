@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的书签导航</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f1f3f4;
+      --surface-hover: #e8eaed;
+      --card-hover: rgba(32, 33, 36, 0.06);
+      --text: #202124;
+      --text-secondary: #5f6368;
+      --border: #dadce0;
+      --primary: #1a73e8;
+      --primary-hover: #1557b0;
+      --shadow: 0 1px 6px rgba(32, 33, 36, 0.16);
+      --modal-bg: #ffffff;
+      --danger: #d93025;
+    }
+
+    [data-theme="dark"] {
+      --bg: #202124;
+      --surface: #303134;
+      --surface-hover: #3c4043;
+      --card-hover: rgba(232, 234, 237, 0.08);
+      --text: #e8eaed;
+      --text-secondary: #9aa0a6;
+      --border: #3c4043;
+      --primary: #8ab4f8;
+      --primary-hover: #aecbfa;
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      --modal-bg: #292a2d;
+      --danger: #f28b82;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background-color 0.2s, color 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 24px 64px;
+    }
+
+    /* 顶部工具栏 */
+    .topbar {
+      width: 100%;
+      max-width: 1200px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+
+    .btn:hover {
+      background: var(--surface);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    [data-theme="dark"] .btn-primary {
+      color: #202124;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    /* 搜索区 */
+    .search-section {
+      width: 100%;
+      max-width: 620px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 26px;
+    }
+
+    .search-box {
+      width: 100%;
+      height: 46px;
+      border-radius: 24px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 10px;
+      transition: box-shadow 0.2s, background 0.2s;
+    }
+
+    .search-box:focus-within {
+      border-color: transparent;
+      box-shadow: 0 2px 10px rgba(32, 33, 36, 0.26);
+    }
+
+    .engine-select {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+      padding-right: 4px;
+    }
+
+    .engine-select option {
+      background: var(--modal-bg);
+      color: var(--text);
+    }
+
+    .search-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .clear-search {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 16px;
+      display: none;
+      padding: 2px 6px;
+    }
+
+    .search-hint {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* 分类标签栏 */
+    .category-bar {
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .cat-pill {
+      padding: 6px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      background: var(--surface);
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cat-pill:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .cat-pill.active {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 500;
+    }
+
+    [data-theme="dark"] .cat-pill.active {
+      color: #202124;
+      font-weight: 600;
+    }
+
+    .cat-count {
+      font-size: 11px;
+      opacity: 0.8;
+    }
+
+    /* 书签网格 */
+    .grid-container {
+      width: 100%;
+      max-width: 1120px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+      gap: 10px 6px;
+    }
+
+    .bookmark-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px 8px 12px;
+      border-radius: 12px;
+      text-decoration: none;
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, transform 0.15s;
+      user-select: none;
+    }
+
+    .bookmark-card:hover {
+      background: var(--card-hover);
+    }
+
+    .bookmark-card.dragging {
+      opacity: 0.4;
+    }
+
+    .bookmark-card.drag-over {
+      outline: 2px dashed var(--primary);
+    }
+
+    .icon-circle {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .icon-circle img {
+      width: 26px;
+      height: 26px;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+
+    .fallback-avatar {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .bookmark-title {
+      width: 100%;
+      text-align: center;
+      font-size: 12.5px;
+      line-height: 1.35;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 0 4px;
+    }
+
+    .card-actions {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      display: none;
+      gap: 2px;
+      background: var(--modal-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+
+    .bookmark-card:hover .card-actions {
+      display: flex;
+    }
+
+    .card-action-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-action-btn:hover {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 56px 20px;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    /* 弹窗样式 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--modal-bg);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border);
+    }
+
+    .modal h3 {
+      font-size: 17px;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    /* 分类管理列表 */
+    .cat-manage-list {
+      max-height: 260px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .cat-manage-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: var(--surface);
+      border-radius: 8px;
+      font-size: 13.5px;
+    }
+
+    .cat-add-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* 提示气泡 */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #323232;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部功能栏 -->
+  <div class="topbar">
+    <button class="btn btn-primary" id="btnAddBookmark">+ 添加书签</button>
+    <button class="btn" id="btnManageCats">分类管理</button>
+    <button class="btn" id="btnImportBrowserHtml">导入浏览器书签 (HTML)</button>
+    <button class="btn" id="btnExportJson">导出备份</button>
+    <button class="btn" id="btnImportJson">恢复备份</button>
+    <button class="btn" id="btnToggleTheme" title="切换浅色/深色模式">🌓 主题</button>
+    <input type="file" id="fileBrowserHtml" accept=".html,.htm" hidden />
+    <input type="file" id="fileJson" accept=".json" hidden />
+  </div>
+
+  <!-- 搜索区 -->
+  <div class="search-section">
+    <div class="search-box">
+      <select class="engine-select" id="engineSelect" title="选择搜索引擎">
+        <option value="https://www.google.com/search?q=">Google</option>
+        <option value="https://www.bing.com/search?q=">Bing</option>
+        <option value="https://www.baidu.com/s?wd=">百度</option>
+        <option value="https://github.com/search?q=">GitHub</option>
+      </select>
+      <input
+        type="text"
+        class="search-input"
+        id="searchInput"
+        placeholder="输入关键词筛选书签，或按回车直接网页搜索..."
+        autocomplete="off"
+      />
+      <button class="clear-search" id="btnClearSearch" title="清空">✕</button>
+    </div>
+    <div class="search-hint">支持实时过滤书签 · 鼠标悬停卡片可编辑/删除 · 拖拽卡片可调整顺序</div>
+  </div>
+
+  <!-- 分类栏 -->
+  <div class="category-bar" id="categoryBar"></div>
+
+  <!-- 书签网格 -->
+  <div class="grid-container" id="bookmarkGrid"></div>
+
+  <!-- 添加 / 编辑书签弹窗 -->
+  <div class="modal-backdrop" id="bookmarkModal">
+    <div class="modal">
+      <h3 id="bookmarkModalTitle">添加书签</h3>
+      <input type="hidden" id="editBookmarkId" />
+      <div class="form-group">
+        <label>网址 (URL)</label>
+        <input type="text" class="form-control" id="bmUrl" placeholder="例如：https://www.pinterest.com" />
+      </div>
+      <div class="form-group">
+        <label>网站名称</label>
+        <input type="text" class="form-control" id="bmTitle" placeholder="例如：Pinterest" />
+      </div>
+      <div class="form-group">
+        <label>所属分类</label>
+        <select class="form-control" id="bmCategory"></select>
+      </div>
+      <div class="form-group">
+        <label>自定义图标链接（可选，留空自动抓取）</label>
+        <input type="text" class="form-control" id="bmIcon" placeholder="https://..." />
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnCancelBookmark">取消</button>
+        <button class="btn btn-primary" id="btnSaveBookmark">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 分类管理弹窗 -->
+  <div class="modal-backdrop" id="catModal">
+    <div class="modal">
+      <h3>管理书签分类</h3>
+      <div class="cat-manage-list" id="catManageList"></div>
+      <div class="cat-add-row">
+        <input type="text" class="form-control" id="newCatInput" placeholder="输入新分类名称..." />
+        <button class="btn btn-primary" id="btnAddCat">新增</button>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnCloseCatModal">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'custom_google_bookmarks_v1';
+    const THEME_KEY = 'custom_google_bookmarks_theme';
+
+    // 默认演示数据
+    const DEFAULT_DATA = {
+      categories: ['常用', '设计灵感', '效率工具', '开发资源', '影音阅读'],
+      bookmarks: [
+        { id: '1', title: 'Google', url: 'https://www.google.com', category: '常用', icon: '' },
+        { id: '2', title: 'YouTube', url: 'https://www.youtube.com', category: '影音阅读', icon: '' },
+        { id: '3', title: 'GitHub', url: 'https://github.com', category: '开发资源', icon: '' },
+        { id: '4', title: 'Pinterest', url: 'https://www.pinterest.com', category: '设计灵感', icon: '' },
+        { id: '5', title: 'ArtStation', url: 'https://www.artstation.com', category: '设计灵感', icon: '' },
+        { id: '6', title: 'Behance', url: 'https://www.behance.net', category: '设计灵感', icon: '' },
+        { id: '7', title: 'Notion', url: 'https://www.notion.so', category: '效率工具', icon: '' },
+        { id: '8', title: 'DeepL 翻译', url: 'https://www.deepl.com', category: '效率工具', icon: '' },
+        { id: '9', title: 'Figma', url: 'https://www.figma.com', category: '设计灵感', icon: '' },
+        { id: '10', title: '哔哩哔哩', url: 'https://www.bilibili.com', category: '影音阅读', icon: '' },
+        { id: '11', title: '小红书', url: 'https://www.xiaohongshu.com', category: '常用', icon: '' },
+        { id: '12', title: 'MDN 文档', url: 'https://developer.mozilla.org', category: '开发资源', icon: '' }
+      ]
+    };
+
+    let state = loadState();
+    let activeCategory = 'ALL';
+    let searchQuery = '';
+    let draggedId = null;
+
+    // 初始化主题
+    const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_DATA);
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.categories) || !Array.isArray(parsed.bookmarks)) {
+          return structuredClone(DEFAULT_DATA);
+        }
+        return parsed;
+      } catch {
+        return structuredClone(DEFAULT_DATA);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function normalizeUrl(url) {
+      let trimmed = url.trim();
+      if (!trimmed) return '';
+      if (!/^https?:\/\//i.test(trimmed)) {
+        trimmed = 'https://' + trimmed;
+      }
+      return trimmed;
+    }
+
+    function getFaviconUrl(url) {
+      try {
+        const domain = new URL(url).hostname;
+        return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+      } catch {
+        return '';
+      }
+    }
+
+    function getAvatarColor(str) {
+      const colors = ['#1a73e8', '#d93025', '#188038', '#e37400', '#9334e6', '#007b83', '#c5221f', '#3f51b5'];
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = str.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return colors[Math.abs(hash) % colors.length];
+    }
+
+    // 渲染分类栏
+    function renderCategories() {
+      const bar = document.getElementById('categoryBar');
+      bar.innerHTML = '';
+
+      const allPill = document.createElement('button');
+      allPill.className = `cat-pill ${activeCategory === 'ALL' ? 'active' : ''}`;
+      allPill.innerHTML = `全部 <span class="cat-count">${state.bookmarks.length}</span>`;
+      allPill.onclick = () => {
+        activeCategory = 'ALL';
+        renderAll();
+      };
+      bar.appendChild(allPill);
+
+      state.categories.forEach(cat => {
+        const count = state.bookmarks.filter(b => b.category === cat).length;
+        const pill = document.createElement('button');
+        pill.className = `cat-pill ${activeCategory === cat ? 'active' : ''}`;
+        pill.innerHTML = `${escapeHtml(cat)} <span class="cat-count">${count}</span>`;
+        pill.onclick = () => {
+          activeCategory = cat;
+          renderAll();
+        };
+        bar.appendChild(pill);
+      });
+    }
+
+    // 渲染书签网格
+    function renderBookmarks() {
+      const grid = document.getElementById('bookmarkGrid');
+      grid.innerHTML = '';
+
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = state.bookmarks.filter(b => {
+        const matchCat = activeCategory === 'ALL' || b.category === activeCategory;
+        const matchQuery = !q || b.title.toLowerCase().includes(q) || b.url.toLowerCase().includes(q);
+        return matchCat && matchQuery;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="empty-state">当前分类或搜索条件下没有找到书签，点击右上角「+ 添加书签」或「导入浏览器书签」开始使用吧。</div>`;
+        return;
+      }
+
+      filtered.forEach(bm => {
+        const card = document.createElement('div');
+        card.className = 'bookmark-card';
+        card.draggable = true;
+        card.dataset.id = bm.id;
+        card.title = `${bm.title}\n${bm.url}`;
+
+        // 点击跳转
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.card-actions')) return;
+          window.open(bm.url, '_blank', 'noopener');
+        });
+
+        // 拖拽排序
+        card.addEventListener('dragstart', () => {
+          draggedId = bm.id;
+          card.classList.add('dragging');
+        });
+        card.addEventListener('dragend', () => {
+          draggedId = null;
+          card.classList.remove('dragging');
+          document.querySelectorAll('.bookmark-card').forEach(el => el.classList.remove('drag-over'));
+        });
+        card.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          if (draggedId && draggedId !== bm.id) {
+            card.classList.add('drag-over');
+          }
+        });
+        card.addEventListener('dragleave', () => {
+          card.classList.remove('drag-over');
+        });
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          if (!draggedId || draggedId === bm.id) return;
+          const fromIdx = state.bookmarks.findIndex(item => item.id === draggedId);
+          const toIdx = state.bookmarks.findIndex(item => item.id === bm.id);
+          if (fromIdx > -1 && toIdx > -1) {
+            const [moved] = state.bookmarks.splice(fromIdx, 1);
+            state.bookmarks.splice(toIdx, 0, moved);
+            saveState();
+            renderBookmarks();
+          }
+        });
+
+        // 图标容器
+        const iconCircle = document.createElement('div');
+        iconCircle.className = 'icon-circle';
+
+        const img = document.createElement('img');
+        img.src = bm.icon || getFaviconUrl(bm.url);
+        img.alt = bm.title;
+        img.loading = 'lazy';
+        img.onerror = () => {
+          iconCircle.innerHTML = `<div class="fallback-avatar" style="background:${getAvatarColor(bm.title)}">${escapeHtml((bm.title[0] || '?').toUpperCase())}</div>`;
+        };
+        iconCircle.appendChild(img);
+
+        // 标题
+        const titleEl = document.createElement('div');
+        titleEl.className = 'bookmark-title';
+        titleEl.textContent = bm.title;
+
+        // 悬浮编辑/删除按钮
+        const actions = document.createElement('div');
+        actions.className = 'card-actions';
+
+        const editBtn = document.createElement('button');
+        editBtn.className = 'card-action-btn';
+        editBtn.title = '编辑';
+        editBtn.textContent = '✎';
+        editBtn.onclick = (e) => {
+          e.stopPropagation();
+          openBookmarkModal(bm);
+        };
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'card-action-btn';
+        delBtn.title = '删除';
+        delBtn.textContent = '✕';
+        delBtn.onclick = (e) => {
+          e.stopPropagation();
+          if (confirm(`确定删除书签「${bm.title}」吗？`)) {
+            state.bookmarks = state.bookmarks.filter(item => item.id !== bm.id);
+            saveState();
+            renderAll();
+            showToast('已删除书签');
+          }
+        };
+
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+
+        card.appendChild(actions);
+        card.appendChild(iconCircle);
+        card.appendChild(titleEl);
+        grid.appendChild(card);
+      });
+    }
+
+    function renderAll() {
+      renderCategories();
+      renderBookmarks();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // 搜索逻辑
+    const searchInput = document.getElementById('searchInput');
+    const btnClearSearch = document.getElementById('btnClearSearch');
+
+    searchInput.addEventListener('input', () => {
+      searchQuery = searchInput.value;
+      btnClearSearch.style.display = searchQuery ? 'block' : 'none';
+      renderBookmarks();
+    });
+
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && searchInput.value.trim()) {
+        const engine = document.getElementById('engineSelect').value;
+        window.open(engine + encodeURIComponent(searchInput.value.trim()), '_blank', 'noopener');
+      }
+    });
+
+    btnClearSearch.addEventListener('click', () => {
+      searchInput.value = '';
+      searchQuery = '';
+      btnClearSearch.style.display = 'none';
+      renderBookmarks();
+      searchInput.focus();
+    });
+
+    // 添加 / 编辑书签弹窗
+    const bookmarkModal = document.getElementById('bookmarkModal');
+
+    function openBookmarkModal(bm = null) {
+      const select = document.getElementById('bmCategory');
+      select.innerHTML = state.categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+
+      if (bm) {
+        document.getElementById('bookmarkModalTitle').textContent = '编辑书签';
+        document.getElementById('editBookmarkId').value = bm.id;
+        document.getElementById('bmUrl').value = bm.url;
+        document.getElementById('bmTitle').value = bm.title;
+        document.getElementById('bmIcon').value = bm.icon || '';
+        select.value = state.categories.includes(bm.category) ? bm.category : state.categories[0];
+      } else {
+        document.getElementById('bookmarkModalTitle').textContent = '添加书签';
+        document.getElementById('editBookmarkId').value = '';
+        document.getElementById('bmUrl').value = '';
+        document.getElementById('bmTitle').value = '';
+        document.getElementById('bmIcon').value = '';
+        if (activeCategory !== 'ALL' && state.categories.includes(activeCategory)) {
+          select.value = activeCategory;
+        }
+      }
+      bookmarkModal.classList.add('open');
+      document.getElementById('bmUrl').focus();
+    }
+
+    document.getElementById('btnAddBookmark').onclick = () => openBookmarkModal(null);
+    document.getElementById('btnCancelBookmark').onclick = () => bookmarkModal.classList.remove('open');
+
+    document.getElementById('btnSaveBookmark').onclick = () => {
+      const id = document.getElementById('editBookmarkId').value;
+      const url = normalizeUrl(document.getElementById('bmUrl').value);
+      let title = document.getElementById('bmTitle').value.trim();
+      const category = document.getElementById('bmCategory').value || state.categories[0] || '常用';
+      const icon = document.getElementById('bmIcon').value.trim();
+
+      if (!url) {
+        alert('请输入有效的网址');
+        return;
+      }
+      if (!title) {
+        try {
+          title = new URL(url).hostname.replace(/^www\./, '');
+        } catch {
+          title = url;
+        }
+      }
+
+      if (id) {
+        const target = state.bookmarks.find(b => b.id === id);
+        if (target) {
+          target.url = url;
+          target.title = title;
+          target.category = category;
+          target.icon = icon;
+        }
+        showToast('书签已更新');
+      } else {
+        state.bookmarks.unshift({
+          id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+          url,
+          title,
+          category,
+          icon
+        });
+        showToast('已添加书签');
+      }
+
+      saveState();
+      bookmarkModal.classList.remove('open');
+      renderAll();
+    };
+
+    // 分类管理弹窗
+    const catModal = document.getElementById('catModal');
+
+    function renderCatManageList() {
+      const list = document.getElementById('catManageList');
+      list.innerHTML = '';
+      state.categories.forEach((cat, idx) => {
+        const item = document.createElement('div');
+        item.className = 'cat-manage-item';
+        item.innerHTML = `<span>${escapeHtml(cat)}</span>`;
+
+        const btnGroup = document.createElement('div');
+        btnGroup.style.display = 'flex';
+        btnGroup.style.gap = '6px';
+
+        const renameBtn = document.createElement('button');
+        renameBtn.className = 'btn';
+        renameBtn.style.padding = '3px 9px';
+        renameBtn.textContent = '重命名';
+        renameBtn.onclick = () => {
+          const newName = prompt('输入新的分类名称：', cat);
+          if (!newName || !newName.trim() || newName.trim() === cat) return;
+          const trimmed = newName.trim();
+          if (state.categories.includes(trimmed)) {
+            alert('该分类名称已存在');
+            return;
+          }
+          state.categories[idx] = trimmed;
+          state.bookmarks.forEach(b => {
+            if (b.category === cat) b.category = trimmed;
+          });
+          if (activeCategory === cat) activeCategory = trimmed;
+          saveState();
+          renderCatManageList();
+          renderAll();
+        };
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn btn-danger';
+        delBtn.style.padding = '3px 9px';
+        delBtn.textContent = '删除';
+        delBtn.onclick = () => {
+          if (state.categories.length <= 1) {
+            alert('至少需要保留一个分类');
+            return;
+          }
+          if (!confirm(`确定删除分类「${cat}」？该分类下的书签将自动归入「${state.categories[0] === cat ? state.categories[1] : state.categories[0]}」。`)) return;
+          const fallbackCat = state.categories[0] === cat ? state.categories[1] : state.categories[0];
+          state.categories.splice(idx, 1);
+          state.bookmarks.forEach(b => {
+            if (b.category === cat) b.category = fallbackCat;
+          });
+          if (activeCategory === cat) activeCategory = 'ALL';
+          saveState();
+          renderCatManageList();
+          renderAll();
+        };
+
+        btnGroup.appendChild(renameBtn);
+        btnGroup.appendChild(delBtn);
+        item.appendChild(btnGroup);
+        list.appendChild(item);
+      });
+    }
+
+    document.getElementById('btnManageCats').onclick = () => {
+      renderCatManageList();
+      catModal.classList.add('open');
+    };
+    document.getElementById('btnCloseCatModal').onclick = () => catModal.classList.remove('open');
+
+    document.getElementById('btnAddCat').onclick = () => {
+      const input = document.getElementById('newCatInput');
+      const name = input.value.trim();
+      if (!name) return;
+      if (state.categories.includes(name)) {
+        alert('该分类已存在');
+        return;
+      }
+      state.categories.push(name);
+      input.value = '';
+      saveState();
+      renderCatManageList();
+      renderAll();
+      showToast(`已新增分类「${name}」`);
+    };
+
+    // 解析 Chrome / Edge 导出的标准 Netscape Bookmark HTML 文件
+    const fileBrowserHtml = document.getElementById('fileBrowserHtml');
+    document.getElementById('btnImportBrowserHtml').onclick = () => fileBrowserHtml.click();
+
+    fileBrowserHtml.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const htmlText = ev.target.result;
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(htmlText, 'text/html');
+
+        const existingUrls = new Set(state.bookmarks.map(b => b.url));
+        let importedCount = 0;
+
+        // 递归遍历 <DL> 文件夹结构，将文件夹名称映射为分类
+        function traverseDl(dlElement, currentFolder) {
+          const children = Array.from(dlElement.children);
+          for (let i = 0; i < children.length; i++) {
+            const node = children[i];
+            if (node.tagName === 'DT') {
+              const h3 = node.querySelector(':scope > H3');
+              const a = node.querySelector(':scope > A');
+              const subDl = node.querySelector(':scope > DL');
+
+              if (h3) {
+                const folderName = h3.textContent.trim();
+                // 跳过浏览器自带顶层根容器名称，保留实际子文件夹名
+                const nextFolder = ['书签栏', 'Bookmarks bar', '其他书签', 'Other bookmarks', '收藏夹栏'].includes(folderName)
+                  ? currentFolder
+                  : (folderName || currentFolder);
+                if (subDl) {
+                  traverseDl(subDl, nextFolder);
+                } else if (children[i + 1] && children[i + 1].tagName === 'DL') {
+                  traverseDl(children[i + 1], nextFolder);
+                }
+              } else if (a) {
+                const href = a.getAttribute('HREF') || a.getAttribute('href') || '';
+                const title = a.textContent.trim() || href;
+                const icon = a.getAttribute('ICON') || a.getAttribute('icon') || '';
+                if (/^https?:\/\//i.test(href) && !existingUrls.has(href)) {
+                  const targetCat = currentFolder || state.categories[0] || '导入书签';
+                  if (!state.categories.includes(targetCat)) {
+                    state.categories.push(targetCat);
+                  }
+                  state.bookmarks.push({
+                    id: Date.now().toString() + Math.random().toString(36).slice(2, 7),
+                    title,
+                    url: href,
+                    category: targetCat,
+                    icon: icon.startsWith('data:image') ? icon : ''
+                  });
+                  existingUrls.add(href);
+                  importedCount++;
+                }
+              }
+            }
+          }
+        }
+
+        const rootDls = doc.querySelectorAll('body > dl, dl');
+        if (rootDls.length > 0) {
+          traverseDl(rootDls[0], state.categories[0] || '导入书签');
+        }
+
+        saveState();
+        renderAll();
+        showToast(`成功导入 ${importedCount} 个新书签（已自动去重与归类）`);
+        fileBrowserHtml.value = '';
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+
+    // 导出 / 恢复 JSON 备份
+    document.getElementById('btnExportJson').onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bookmarks-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已导出 JSON 备份文件');
+    };
+
+    const fileJson = document.getElementById('fileJson');
+    document.getElementById('btnImportJson').onclick = () => fileJson.click();
+
+    fileJson.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed.categories) || !Array.isArray(parsed.bookmarks)) {
+            throw new Error('格式错误');
+          }
+          state = parsed;
+          activeCategory = 'ALL';
+          saveState();
+          renderAll();
+          showToast('备份已成功恢复');
+        } catch {
+          alert('备份文件格式无效，请选择正确的 JSON 备份文件。');
+        }
+        fileJson.value = '';
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+
+    // 深浅色主题切换
+    document.getElementById('btnToggleTheme').onclick = () => {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem(THEME_KEY, next);
+    };
+
+    // 点击遮罩关闭弹窗
+    [bookmarkModal, catModal].forEach(modal => {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.remove('open');
+      });
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
