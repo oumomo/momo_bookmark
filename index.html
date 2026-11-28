@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>我的个人工作台 · 书签导航</title>
+  <title>我的个人工作台 · 书签与参考图</title>
   <link rel="icon" type="image/png" href="./favicon.png" />
   <style>
     :root {
@@ -20,7 +20,8 @@
       --shadow: 0 1px 4px rgba(32, 33, 36, 0.1);
       --modal-bg: #ffffff;
       --danger: #d93025;
-      --success: #188038;
+      --canvas-bg: #eceff4;
+      --canvas-dot: #cbd2dc;
     }
 
     [data-theme="dark"] {
@@ -37,7 +38,8 @@
       --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
       --modal-bg: #292a2d;
       --danger: #f28b82;
-      --success: #81c995;
+      --canvas-bg: #141518;
+      --canvas-dot: #2c2f36;
     }
 
     * {
@@ -61,19 +63,18 @@
     /* 顶部工具栏 */
     .topbar {
       width: 100%;
-      max-width: 1320px;
+      max-width: 1380px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     .brand {
       font-size: 15px;
       font-weight: 600;
-      color: var(--text);
       display: flex;
       align-items: center;
       gap: 8px;
@@ -130,10 +131,7 @@
     .search-section {
       width: 100%;
       max-width: 640px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
 
     .search-box {
@@ -187,10 +185,10 @@
       padding: 2px 6px;
     }
 
-    /* iGoogle 模块化工作台网格 */
+    /* 仪表盘网格 */
     .dashboard-grid {
       width: 100%;
-      max-width: 1320px;
+      max-width: 1380px;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 18px;
@@ -214,7 +212,7 @@
       border-radius: 16px;
       box-shadow: var(--shadow);
       overflow: hidden;
-      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+      transition: opacity 0.15s;
     }
 
     .widget-card.span-full {
@@ -241,6 +239,7 @@
       justify-content: space-between;
       gap: 10px;
       background: rgba(127, 127, 127, 0.03);
+      flex-wrap: wrap;
     }
 
     .widget-title-group {
@@ -269,6 +268,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-wrap: wrap;
     }
 
     .widget-icon-btn {
@@ -351,7 +351,6 @@
       align-items: center;
       padding: 12px 6px 10px;
       border-radius: 12px;
-      text-decoration: none;
       color: var(--text);
       cursor: pointer;
       transition: background 0.15s;
@@ -451,12 +450,161 @@
     .empty-state {
       grid-column: 1 / -1;
       text-align: center;
-      padding: 36px 16px;
+      padding: 32px 16px;
       color: var(--text-secondary);
       font-size: 13px;
     }
 
-    /* ================= 模块 2：时钟与倒计时 ================= */
+    /* ================= 模块 2：PureRef 参考图画板 ================= */
+    .pureref-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .pureref-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pureref-viewport {
+      position: relative;
+      width: 100%;
+      height: 540px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background-color: var(--canvas-bg);
+      background-image: radial-gradient(var(--canvas-dot) 1.25px, transparent 1.25px);
+      background-size: 20px 20px;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+      outline: none;
+    }
+
+    .pureref-viewport.panning {
+      cursor: grabbing;
+    }
+
+    .pureref-viewport.file-drag-over {
+      outline: 2px dashed var(--primary);
+      outline-offset: -4px;
+    }
+
+    .pureref-stage {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .pureref-empty-tip {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      pointer-events: none;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .ref-item {
+      position: absolute;
+      border: 1.5px solid transparent;
+      border-radius: 6px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      background: var(--card-bg);
+      cursor: move;
+      transition: border-color 0.12s;
+    }
+
+    .ref-item:hover,
+    .ref-item.selected {
+      border-color: var(--primary);
+    }
+
+    .ref-item img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 4px;
+      pointer-events: none;
+      transition: transform 0.15s;
+    }
+
+    .ref-item-bar {
+      position: absolute;
+      top: -28px;
+      left: 0;
+      display: none;
+      align-items: center;
+      gap: 3px;
+      background: var(--modal-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 4px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      z-index: 20;
+    }
+
+    .ref-item:hover .ref-item-bar,
+    .ref-item.selected .ref-item-bar {
+      display: flex;
+    }
+
+    .ref-mini-btn {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .ref-mini-btn:hover {
+      background: var(--surface);
+    }
+
+    .ref-mini-btn.del:hover {
+      color: var(--danger);
+    }
+
+    .ref-resize-handle {
+      position: absolute;
+      right: -5px;
+      bottom: -5px;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background: var(--primary);
+      border: 2px solid #fff;
+      cursor: nwse-resize;
+      display: none;
+    }
+
+    .ref-item:hover .ref-resize-handle,
+    .ref-item.selected .ref-resize-handle {
+      display: block;
+    }
+
+    /* ================= 模块 3：时钟与倒计时 ================= */
     .clock-display {
       text-align: center;
       padding: 6px 0 14px;
@@ -517,7 +665,7 @@
       text-align: center;
     }
 
-    /* ================= 模块 3：待办与随手便签 ================= */
+    /* ================= 模块 4：待办与随手便签 ================= */
     .todo-add-row {
       display: flex;
       gap: 8px;
@@ -541,7 +689,7 @@
 
     .todo-list {
       list-style: none;
-      max-height: 190px;
+      max-height: 180px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -620,7 +768,7 @@
       border-color: var(--primary);
     }
 
-    /* 弹窗样式 */
+    /* 弹窗 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -736,7 +884,7 @@
 
   <!-- 顶部功能栏 -->
   <div class="topbar">
-    <div class="brand">🧭 我的自定义主页</div>
+    <div class="brand">🧭 我的自定义工作台</div>
     <div class="topbar-actions">
       <button class="btn btn-primary" id="btnAddBookmark">+ 添加书签</button>
       <button class="btn" id="btnManageCats">分类管理</button>
@@ -747,6 +895,7 @@
       <button class="btn" id="btnToggleTheme">🌓 主题</button>
       <input type="file" id="fileBrowserHtml" accept=".html,.htm" hidden />
       <input type="file" id="fileJson" accept=".json" hidden />
+      <input type="file" id="fileRefImages" accept="image/*" multiple hidden />
     </div>
   </div>
 
@@ -773,7 +922,7 @@
   <!-- iGoogle 可拖拽模块容器 -->
   <div class="dashboard-grid" id="dashboardGrid">
 
-    <!-- 模块 1：书签导航卡片 -->
+    <!-- 模块 1：书签导航 -->
     <section class="widget-card span-full" data-widget-id="bookmarks">
       <div class="widget-header">
         <div class="widget-title-group">
@@ -781,7 +930,7 @@
           <span>🔖 书签导航</span>
         </div>
         <div class="widget-controls">
-          <button class="widget-icon-btn" data-action="toggle-span" title="切换半宽/通栏">通栏/半宽</button>
+          <button class="widget-icon-btn" data-action="toggle-span">通栏/半宽</button>
           <button class="widget-icon-btn" data-action="collapse">折叠</button>
         </div>
       </div>
@@ -791,7 +940,38 @@
       </div>
     </section>
 
-    <!-- 模块 2：时钟与专注倒计时 -->
+    <!-- 模块 2：PureRef 参考图画板 -->
+    <section class="widget-card span-full" data-widget-id="pureRefCanvas">
+      <div class="widget-header">
+        <div class="widget-title-group">
+          <span class="drag-handle" title="按住拖拽调整模块位置">⋮⋮</span>
+          <span>🖼️ 参考图画板（PureRef 风格）</span>
+        </div>
+        <div class="widget-controls">
+          <button class="widget-icon-btn" id="btnAddRefByUrl">+ 图片链接</button>
+          <button class="widget-icon-btn" id="btnAddRefByFile">+ 本地图片</button>
+          <button class="widget-icon-btn" id="btnResetCanvasView">重置视角</button>
+          <button class="widget-icon-btn" id="btnClearRefCanvas">清空画板</button>
+          <button class="widget-icon-btn" data-action="toggle-span">通栏/半宽</button>
+          <button class="widget-icon-btn" data-action="collapse">折叠</button>
+        </div>
+      </div>
+      <div class="widget-body">
+        <div class="pureref-toolbar">
+          <span>支持拖入本地图片、点画板后按 <strong>Ctrl/Cmd + V</strong> 粘贴截图 · 空白处拖拽平移、滚轮缩放 · 拖动图片移动/右下角缩放</span>
+          <span id="canvasZoomLabel">缩放：100% · 共 0 张</span>
+        </div>
+        <div class="pureref-viewport" id="pureRefViewport" tabindex="0">
+          <div class="pureref-stage" id="pureRefStage"></div>
+          <div class="pureref-empty-tip" id="pureRefEmptyTip">
+            <div>拖拽图片文件到这里，或点击画板后直接粘贴（Ctrl+V / Cmd+V）参考图</div>
+            <div style="font-size:12px;opacity:0.8;">提示：大量高清大图建议优先用图片链接或及时导出 JSON 备份</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 模块 3：时钟与倒计时 -->
     <section class="widget-card" data-widget-id="clockTimer">
       <div class="widget-header">
         <div class="widget-title-group">
@@ -799,7 +979,7 @@
           <span>⏰ 时钟与倒计时</span>
         </div>
         <div class="widget-controls">
-          <button class="widget-icon-btn" data-action="toggle-span" title="切换半宽/通栏">通栏/半宽</button>
+          <button class="widget-icon-btn" data-action="toggle-span">通栏/半宽</button>
           <button class="widget-icon-btn" data-action="collapse">折叠</button>
         </div>
       </div>
@@ -825,7 +1005,7 @@
       </div>
     </section>
 
-    <!-- 模块 3：待办清单与随手便签 -->
+    <!-- 模块 4：待办与随手便签 -->
     <section class="widget-card" data-widget-id="todoMemo">
       <div class="widget-header">
         <div class="widget-title-group">
@@ -833,7 +1013,7 @@
           <span>📝 待办与随手便签</span>
         </div>
         <div class="widget-controls">
-          <button class="widget-icon-btn" data-action="toggle-span" title="切换半宽/通栏">通栏/半宽</button>
+          <button class="widget-icon-btn" data-action="toggle-span">通栏/半宽</button>
           <button class="widget-icon-btn" data-action="collapse">折叠</button>
         </div>
       </div>
@@ -921,12 +1101,14 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'custom_igoogle_dashboard_v2';
+    const STORAGE_KEY = 'custom_igoogle_dashboard_v3';
+    const V2_KEY = 'custom_igoogle_dashboard_v2';
     const LEGACY_KEY = 'custom_google_bookmarks_v1';
     const THEME_KEY = 'custom_google_bookmarks_theme';
 
     const WIDGET_META = {
       bookmarks: { name: '🔖 书签导航' },
+      pureRefCanvas: { name: '🖼️ 参考图画板（PureRef 风格）' },
       clockTimer: { name: '⏰ 时钟与倒计时' },
       todoMemo: { name: '📝 待办与随手便签' }
     };
@@ -945,17 +1127,19 @@
         { id: '9', title: 'Figma', url: 'https://www.figma.com', category: '设计灵感', icon: '' },
         { id: '10', title: '哔哩哔哩', url: 'https://www.bilibili.com', category: '影音阅读', icon: '' }
       ],
+      refImages: [],
+      canvasView: { panX: 0, panY: 0, scale: 1 },
       todos: [
         { id: 't1', text: '整理常用网站书签分类', done: false },
-        { id: 't2', text: '点击右上角导出一次 JSON 备份', done: false }
+        { id: 't2', text: '拖入几张参考图测试画板排版', done: false }
       ],
       memo: '',
       layout: {
         cols: 2,
-        order: ['bookmarks', 'clockTimer', 'todoMemo'],
+        order: ['bookmarks', 'pureRefCanvas', 'clockTimer', 'todoMemo'],
         hidden: [],
         collapsed: [],
-        spanFull: ['bookmarks']
+        spanFull: ['bookmarks', 'pureRefCanvas']
       }
     };
 
@@ -964,26 +1148,19 @@
     let searchQuery = '';
     let draggedBookmarkId = null;
     let draggedWidgetId = null;
+    let selectedRefId = null;
 
-    // 初始化主题
     const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
     document.documentElement.setAttribute('data-theme', savedTheme);
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          return mergeWithDefault(parsed);
-        }
-        // 自动兼容迁移旧版 v1 书签数据
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(V2_KEY);
+        if (raw) return mergeWithDefault(JSON.parse(raw));
         const legacyRaw = localStorage.getItem(LEGACY_KEY);
         if (legacyRaw) {
           const legacy = JSON.parse(legacyRaw);
-          return mergeWithDefault({
-            categories: legacy.categories,
-            bookmarks: legacy.bookmarks
-          });
+          return mergeWithDefault({ categories: legacy.categories, bookmarks: legacy.bookmarks });
         }
         return structuredClone(DEFAULT_STATE);
       } catch {
@@ -996,6 +1173,12 @@
       return {
         categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : base.categories,
         bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : base.bookmarks,
+        refImages: Array.isArray(parsed.refImages) ? parsed.refImages : [],
+        canvasView: {
+          panX: Number(parsed.canvasView?.panX) || 0,
+          panY: Number(parsed.canvasView?.panY) || 0,
+          scale: Number(parsed.canvasView?.scale) > 0 ? Number(parsed.canvasView.scale) : 1
+        },
         todos: Array.isArray(parsed.todos) ? parsed.todos : base.todos,
         memo: typeof parsed.memo === 'string' ? parsed.memo : '',
         layout: {
@@ -1009,7 +1192,11 @@
     }
 
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        showToast('⚠️ 本地存储空间已满，建议点击「导出备份」保存 JSON 文件');
+      }
     }
 
     function showToast(msg) {
@@ -1017,7 +1204,7 @@
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(el._timer);
-      el._timer = setTimeout(() => el.classList.remove('show'), 2500);
+      el._timer = setTimeout(() => el.classList.remove('show'), 2800);
     }
 
     function escapeHtml(str) {
@@ -1031,7 +1218,6 @@
       const grid = document.getElementById('dashboardGrid');
       grid.classList.toggle('cols-3', state.layout.cols === 3);
 
-      // 确保所有已知模块都在 order 中
       Object.keys(WIDGET_META).forEach(id => {
         if (!state.layout.order.includes(id)) state.layout.order.push(id);
       });
@@ -1044,9 +1230,7 @@
         card.classList.toggle('collapsed', state.layout.collapsed.includes(id));
         card.classList.toggle('span-full', state.layout.spanFull.includes(id));
         const collapseBtn = card.querySelector('[data-action="collapse"]');
-        if (collapseBtn) {
-          collapseBtn.textContent = state.layout.collapsed.includes(id) ? '展开' : '折叠';
-        }
+        if (collapseBtn) collapseBtn.textContent = state.layout.collapsed.includes(id) ? '展开' : '折叠';
       });
     }
 
@@ -1056,15 +1240,11 @@
         const id = card.dataset.widgetId;
         const handle = card.querySelector('.drag-handle');
 
-        handle.addEventListener('mousedown', () => {
-          card.setAttribute('draggable', 'true');
-        });
-        handle.addEventListener('mouseup', () => {
-          card.removeAttribute('draggable');
-        });
+        handle.addEventListener('mousedown', () => card.setAttribute('draggable', 'true'));
+        handle.addEventListener('mouseup', () => card.removeAttribute('draggable'));
 
         card.addEventListener('dragstart', (e) => {
-          if (draggedBookmarkId) return;
+          if (draggedBookmarkId || e.target.closest('.pureref-viewport')) return;
           draggedWidgetId = id;
           card.classList.add('widget-dragging');
           e.dataTransfer.effectAllowed = 'move';
@@ -1083,9 +1263,7 @@
           card.classList.add('widget-drag-over');
         });
 
-        card.addEventListener('dragleave', () => {
-          card.classList.remove('widget-drag-over');
-        });
+        card.addEventListener('dragleave', () => card.classList.remove('widget-drag-over'));
 
         card.addEventListener('drop', (e) => {
           if (!draggedWidgetId || draggedWidgetId === id) return;
@@ -1101,7 +1279,6 @@
           }
         });
 
-        // 折叠与通栏切换按钮
         card.querySelector('[data-action="collapse"]').addEventListener('click', () => {
           const idx = state.layout.collapsed.indexOf(id);
           if (idx > -1) state.layout.collapsed.splice(idx, 1);
@@ -1151,10 +1328,7 @@
       const allPill = document.createElement('button');
       allPill.className = `cat-pill ${activeCategory === 'ALL' ? 'active' : ''}`;
       allPill.innerHTML = `全部 <span class="cat-count">${state.bookmarks.length}</span>`;
-      allPill.onclick = () => {
-        activeCategory = 'ALL';
-        renderBookmarksView();
-      };
+      allPill.onclick = () => { activeCategory = 'ALL'; renderBookmarksView(); };
       bar.appendChild(allPill);
 
       state.categories.forEach(cat => {
@@ -1162,10 +1336,7 @@
         const pill = document.createElement('button');
         pill.className = `cat-pill ${activeCategory === cat ? 'active' : ''}`;
         pill.innerHTML = `${escapeHtml(cat)} <span class="cat-count">${count}</span>`;
-        pill.onclick = () => {
-          activeCategory = cat;
-          renderBookmarksView();
-        };
+        pill.onclick = () => { activeCategory = cat; renderBookmarksView(); };
         bar.appendChild(pill);
       });
     }
@@ -1252,10 +1423,7 @@
         editBtn.className = 'card-action-btn';
         editBtn.title = '编辑';
         editBtn.textContent = '✎';
-        editBtn.onclick = (e) => {
-          e.stopPropagation();
-          openBookmarkModal(bm);
-        };
+        editBtn.onclick = (e) => { e.stopPropagation(); openBookmarkModal(bm); };
 
         const delBtn = document.createElement('button');
         delBtn.className = 'card-action-btn';
@@ -1285,7 +1453,320 @@
       renderBookmarks();
     }
 
-    /* ================= 模块 2：时钟与倒计时 ================= */
+    /* ================= 模块 2：PureRef 风格参考图画板 ================= */
+    const viewportEl = document.getElementById('pureRefViewport');
+    const stageEl = document.getElementById('pureRefStage');
+    const emptyTipEl = document.getElementById('pureRefEmptyTip');
+    const zoomLabelEl = document.getElementById('canvasZoomLabel');
+
+    function getMaxZIndex() {
+      if (!state.refImages.length) return 1;
+      return Math.max(...state.refImages.map(i => Number(i.z) || 1));
+    }
+
+    function applyCanvasTransform() {
+      const { panX, panY, scale } = state.canvasView;
+      stageEl.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      zoomLabelEl.textContent = `缩放：${Math.round(scale * 100)}% · 共 ${state.refImages.length} 张`;
+    }
+
+    function addImageToCanvas(src, naturalW = 240, naturalH = 180, offsetIdx = 0) {
+      const maxWidth = 260;
+      const ratio = naturalW && naturalH ? naturalH / naturalW : 0.75;
+      const width = Math.min(maxWidth, Math.max(120, naturalW || 220));
+      const height = Math.round(width * ratio);
+
+      // 自动错开新放入图片的位置，避免完全重叠
+      const count = state.refImages.length + offsetIdx;
+      const col = count % 5;
+      const row = Math.floor(count / 5) % 3;
+      const x = Math.round((40 - state.canvasView.panX) / state.canvasView.scale + col * 240);
+      const y = Math.round((36 - state.canvasView.panY) / state.canvasView.scale + row * 210);
+
+      const newItem = {
+        id: 'ref_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        src,
+        x,
+        y,
+        w: Math.round(width),
+        h: Math.round(height),
+        rot: 0,
+        z: getMaxZIndex() + 1
+      };
+      state.refImages.push(newItem);
+      selectedRefId = newItem.id;
+      saveState();
+      renderRefCanvas();
+    }
+
+    function loadAndAddImageSrc(src, offsetIdx = 0) {
+      const probe = new Image();
+      probe.onload = () => addImageToCanvas(src, probe.naturalWidth, probe.naturalHeight, offsetIdx);
+      probe.onerror = () => addImageToCanvas(src, 240, 180, offsetIdx);
+      probe.src = src;
+    }
+
+    function renderRefCanvas() {
+      applyCanvasTransform();
+      stageEl.innerHTML = '';
+      emptyTipEl.style.display = state.refImages.length === 0 ? 'flex' : 'none';
+
+      state.refImages.forEach(item => {
+        const box = document.createElement('div');
+        box.className = `ref-item ${selectedRefId === item.id ? 'selected' : ''}`;
+        box.style.left = `${item.x}px`;
+        box.style.top = `${item.y}px`;
+        box.style.width = `${item.w}px`;
+        box.style.height = `${item.h}px`;
+        box.style.zIndex = item.z || 1;
+
+        const bar = document.createElement('div');
+        bar.className = 'ref-item-bar';
+
+        const topBtn = document.createElement('button');
+        topBtn.className = 'ref-mini-btn';
+        topBtn.textContent = '置顶';
+        topBtn.onclick = (e) => {
+          e.stopPropagation();
+          item.z = getMaxZIndex() + 1;
+          selectedRefId = item.id;
+          saveState();
+          renderRefCanvas();
+        };
+
+        const rotBtn = document.createElement('button');
+        rotBtn.className = 'ref-mini-btn';
+        rotBtn.textContent = '旋转90°';
+        rotBtn.onclick = (e) => {
+          e.stopPropagation();
+          item.rot = ((item.rot || 0) + 90) % 360;
+          saveState();
+          renderRefCanvas();
+        };
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'ref-mini-btn del';
+        delBtn.textContent = '删除';
+        delBtn.onclick = (e) => {
+          e.stopPropagation();
+          state.refImages = state.refImages.filter(r => r.id !== item.id);
+          if (selectedRefId === item.id) selectedRefId = null;
+          saveState();
+          renderRefCanvas();
+        };
+
+        bar.appendChild(topBtn);
+        bar.appendChild(rotBtn);
+        bar.appendChild(delBtn);
+
+        const img = document.createElement('img');
+        img.src = item.src;
+        img.alt = '参考图';
+        img.draggable = false;
+        img.style.transform = `rotate(${item.rot || 0}deg)`;
+
+        const resizeHandle = document.createElement('div');
+        resizeHandle.className = 'ref-resize-handle';
+        resizeHandle.title = '拖动缩放图片';
+
+        // 拖动图片移动
+        box.addEventListener('mousedown', (e) => {
+          if (e.target.closest('.ref-item-bar') || e.target === resizeHandle) return;
+          e.stopPropagation();
+          selectedRefId = item.id;
+          item.z = getMaxZIndex() + 1;
+          document.querySelectorAll('.ref-item').forEach(el => el.classList.remove('selected'));
+          box.classList.add('selected');
+          box.style.zIndex = item.z;
+
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const origX = item.x;
+          const origY = item.y;
+
+          function onMove(ev) {
+            item.x = Math.round(origX + (ev.clientX - startX) / state.canvasView.scale);
+            item.y = Math.round(origY + (ev.clientY - startY) / state.canvasView.scale);
+            box.style.left = `${item.x}px`;
+            box.style.top = `${item.y}px`;
+          }
+
+          function onUp() {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+            saveState();
+          }
+
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup', onUp);
+        });
+
+        // 拖动右下角缩放图片
+        resizeHandle.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const origW = item.w;
+          const origH = item.h;
+          const aspect = origH / origW || 1;
+
+          function onResizeMove(ev) {
+            const deltaW = (ev.clientX - startX) / state.canvasView.scale;
+            const nextW = Math.max(60, Math.round(origW + deltaW));
+            const nextH = Math.max(45, Math.round(nextW * aspect));
+            item.w = nextW;
+            item.h = nextH;
+            box.style.width = `${item.w}px`;
+            box.style.height = `${item.h}px`;
+          }
+
+          function onResizeUp() {
+            window.removeEventListener('mousemove', onResizeMove);
+            window.removeEventListener('mouseup', onResizeUp);
+            saveState();
+          }
+
+          window.addEventListener('mousemove', onResizeMove);
+          window.addEventListener('mouseup', onResizeUp);
+        });
+
+        box.appendChild(bar);
+        box.appendChild(img);
+        box.appendChild(resizeHandle);
+        stageEl.appendChild(box);
+      });
+    }
+
+    // 空白处拖拽平移画布
+    viewportEl.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.ref-item')) return;
+      selectedRefId = null;
+      document.querySelectorAll('.ref-item').forEach(el => el.classList.remove('selected'));
+      viewportEl.focus();
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const origPanX = state.canvasView.panX;
+      const origPanY = state.canvasView.panY;
+      viewportEl.classList.add('panning');
+
+      function onPanMove(ev) {
+        state.canvasView.panX = Math.round(origPanX + (ev.clientX - startX));
+        state.canvasView.panY = Math.round(origPanY + (ev.clientY - startY));
+        applyCanvasTransform();
+      }
+
+      function onPanUp() {
+        viewportEl.classList.remove('panning');
+        window.removeEventListener('mousemove', onPanMove);
+        window.removeEventListener('mouseup', onPanUp);
+        saveState();
+      }
+
+      window.addEventListener('mousemove', onPanMove);
+      window.addEventListener('mouseup', onPanUp);
+    });
+
+    // 滚轮缩放画布
+    viewportEl.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.08 : 0.92;
+      state.canvasView.scale = Math.min(3, Math.max(0.25, Number((state.canvasView.scale * factor).toFixed(2))));
+      applyCanvasTransform();
+      saveState();
+    }, { passive: false });
+
+    // 拖拽本地图片文件或网页图片进画板
+    viewportEl.addEventListener('dragover', (e) => {
+      if (draggedWidgetId) return;
+      e.preventDefault();
+      e.stopPropagation();
+      viewportEl.classList.add('file-drag-over');
+    });
+
+    viewportEl.addEventListener('dragleave', () => {
+      viewportEl.classList.remove('file-drag-over');
+    });
+
+    viewportEl.addEventListener('drop', (e) => {
+      if (draggedWidgetId) return;
+      e.preventDefault();
+      e.stopPropagation();
+      viewportEl.classList.remove('file-drag-over');
+
+      const files = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('image/'));
+      if (files.length > 0) {
+        files.forEach((file, idx) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => loadAndAddImageSrc(ev.target.result, idx);
+          reader.readAsDataURL(file);
+        });
+        showToast(`已添加 ${files.length} 张本地参考图`);
+        return;
+      }
+
+      const uriList = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain');
+      if (uriList && /^https?:\/\//i.test(uriList.trim())) {
+        loadAndAddImageSrc(uriList.trim(), 0);
+        showToast('已添加网络参考图');
+      }
+    });
+
+    // 粘贴图片（Ctrl+V / Cmd+V）
+    viewportEl.addEventListener('paste', (e) => {
+      const items = Array.from(e.clipboardData?.items || []);
+      const imgItems = items.filter(it => it.type.startsWith('image/'));
+      if (!imgItems.length) return;
+      e.preventDefault();
+      imgItems.forEach((it, idx) => {
+        const blob = it.getAsFile();
+        if (!blob) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => loadAndAddImageSrc(ev.target.result, idx);
+        reader.readAsDataURL(blob);
+      });
+      showToast(`已粘贴 ${imgItems.length} 张参考图`);
+    });
+
+    // 顶部按钮：按链接添加、选本地图片、重置视角、清空画板
+    document.getElementById('btnAddRefByUrl').onclick = () => {
+      const url = prompt('输入图片网址（URL）：');
+      if (!url || !url.trim()) return;
+      loadAndAddImageSrc(url.trim(), 0);
+      showToast('已添加参考图');
+    };
+
+    const fileRefImages = document.getElementById('fileRefImages');
+    document.getElementById('btnAddRefByFile').onclick = () => fileRefImages.click();
+    fileRefImages.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      files.forEach((file, idx) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => loadAndAddImageSrc(ev.target.result, idx);
+        reader.readAsDataURL(file);
+      });
+      if (files.length) showToast(`已添加 ${files.length} 张本地参考图`);
+      fileRefImages.value = '';
+    });
+
+    document.getElementById('btnResetCanvasView').onclick = () => {
+      state.canvasView = { panX: 0, panY: 0, scale: 1 };
+      saveState();
+      applyCanvasTransform();
+      showToast('已重置画布视角');
+    };
+
+    document.getElementById('btnClearRefCanvas').onclick = () => {
+      if (!state.refImages.length) return;
+      if (!confirm('确定清空参考图画板中的所有图片吗？')) return;
+      state.refImages = [];
+      selectedRefId = null;
+      saveState();
+      renderRefCanvas();
+      showToast('已清空参考图画板');
+    };
+
+    /* ================= 模块 3：时钟与倒计时 ================= */
     function updateLiveClock() {
       const now = new Date();
       const timeStr = now.toTimeString().slice(0, 8);
@@ -1308,18 +1789,12 @@
     }
 
     function stopTimer() {
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-      }
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
       document.getElementById('btnTimerStart').textContent = '开始';
     }
 
     document.getElementById('btnTimerStart').onclick = () => {
-      if (timerInterval) {
-        stopTimer();
-        return;
-      }
+      if (timerInterval) { stopTimer(); return; }
       if (timerRemaining <= 0) timerRemaining = timerDefaultSeconds;
       document.getElementById('btnTimerStart').textContent = '暂停';
       timerInterval = setInterval(() => {
@@ -1328,14 +1803,6 @@
         if (timerRemaining <= 0) {
           stopTimer();
           showToast('⏰ 倒计时结束！');
-          try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const osc = ctx.createOscillator();
-            osc.frequency.value = 660;
-            osc.connect(ctx.destination);
-            osc.start();
-            setTimeout(() => osc.stop(), 400);
-          } catch {}
         }
       }, 1000);
     };
@@ -1363,7 +1830,7 @@
       renderTimer();
     };
 
-    /* ================= 模块 3：待办清单与便签 ================= */
+    /* ================= 模块 4：待办清单与便签 ================= */
     function renderTodos() {
       const list = document.getElementById('todoList');
       list.innerHTML = '';
@@ -1380,11 +1847,7 @@
         const cb = document.createElement('input');
         cb.type = 'checkbox';
         cb.checked = todo.done;
-        cb.onchange = () => {
-          todo.done = cb.checked;
-          saveState();
-          renderTodos();
-        };
+        cb.onchange = () => { todo.done = cb.checked; saveState(); renderTodos(); };
         const span = document.createElement('span');
         span.className = 'todo-text';
         span.textContent = todo.text;
@@ -1394,12 +1857,7 @@
         const del = document.createElement('button');
         del.className = 'todo-del';
         del.textContent = '✕';
-        del.title = '删除';
-        del.onclick = () => {
-          state.todos = state.todos.filter(t => t.id !== todo.id);
-          saveState();
-          renderTodos();
-        };
+        del.onclick = () => { state.todos = state.todos.filter(t => t.id !== todo.id); saveState(); renderTodos(); };
 
         li.appendChild(left);
         li.appendChild(del);
@@ -1430,9 +1888,7 @@
       const status = document.getElementById('memoStatus');
       status.textContent = '保存中...';
       clearTimeout(memoArea._timer);
-      memoArea._timer = setTimeout(() => {
-        status.textContent = '已保存';
-      }, 400);
+      memoArea._timer = setTimeout(() => { status.textContent = '已保存'; }, 400);
     });
 
     /* ================= 搜索、弹窗与导入导出 ================= */
@@ -1460,7 +1916,6 @@
       searchInput.focus();
     };
 
-    // 书签弹窗
     const bookmarkModal = document.getElementById('bookmarkModal');
     function openBookmarkModal(bm = null) {
       const select = document.getElementById('bmCategory');
@@ -1509,7 +1964,6 @@
       renderBookmarksView();
     };
 
-    // 分类管理弹窗
     const catModal = document.getElementById('catModal');
     function renderCatManageList() {
       const list = document.getElementById('catManageList');
@@ -1562,10 +2016,7 @@
       });
     }
 
-    document.getElementById('btnManageCats').onclick = () => {
-      renderCatManageList();
-      catModal.classList.add('open');
-    };
+    document.getElementById('btnManageCats').onclick = () => { renderCatManageList(); catModal.classList.add('open'); };
     document.getElementById('btnCloseCatModal').onclick = () => catModal.classList.remove('open');
     document.getElementById('btnAddCat').onclick = () => {
       const input = document.getElementById('newCatInput');
@@ -1580,7 +2031,6 @@
       showToast(`已新增分类「${name}」`);
     };
 
-    // 模块与布局自定义弹窗
     const widgetModal = document.getElementById('widgetModal');
     function renderWidgetManageList() {
       document.getElementById('gridColsSelect').value = String(state.layout.cols);
@@ -1610,10 +2060,7 @@
       });
     }
 
-    document.getElementById('btnCustomizeWidgets').onclick = () => {
-      renderWidgetManageList();
-      widgetModal.classList.add('open');
-    };
+    document.getElementById('btnCustomizeWidgets').onclick = () => { renderWidgetManageList(); widgetModal.classList.add('open'); };
     document.getElementById('btnCloseWidgetModal').onclick = () => widgetModal.classList.remove('open');
     document.getElementById('gridColsSelect').onchange = (e) => {
       state.layout.cols = Number(e.target.value) === 3 ? 3 : 2;
@@ -1628,7 +2075,6 @@
       showToast('已恢复默认模块布局');
     };
 
-    // 导入 Chrome / Edge HTML 书签
     const fileBrowserHtml = document.getElementById('fileBrowserHtml');
     document.getElementById('btnImportBrowserHtml').onclick = () => fileBrowserHtml.click();
     fileBrowserHtml.addEventListener('change', (e) => {
@@ -1687,7 +2133,6 @@
       reader.readAsText(file, 'utf-8');
     });
 
-    // JSON 全量备份与恢复（包含书签、待办、便签与模块布局）
     document.getElementById('btnExportJson').onclick = () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -1707,12 +2152,13 @@
       const reader = new FileReader();
       reader.onload = (ev) => {
         try {
-          const parsed = JSON.parse(ev.target.result);
-          state = mergeWithDefault(parsed);
+          state = mergeWithDefault(JSON.parse(ev.target.result));
           activeCategory = 'ALL';
+          selectedRefId = null;
           saveState();
           applyLayout();
           renderBookmarksView();
+          renderRefCanvas();
           renderTodos();
           memoArea.value = state.memo || '';
           showToast('备份已成功恢复');
@@ -1724,7 +2170,6 @@
       reader.readAsText(file, 'utf-8');
     });
 
-    // 深浅色切换
     document.getElementById('btnToggleTheme').onclick = () => {
       const current = document.documentElement.getAttribute('data-theme');
       const next = current === 'dark' ? 'light' : 'dark';
@@ -1738,10 +2183,10 @@
       });
     });
 
-    // 初始化渲染
     initWidgetInteractions();
     applyLayout();
     renderBookmarksView();
+    renderRefCanvas();
     renderTodos();
     renderTimer();
   </script>
