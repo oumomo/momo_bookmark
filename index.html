@@ -467,19 +467,15 @@
       color: var(--text-secondary);
     }
 
-    .pureref-btns {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
     .pureref-viewport {
       position: relative;
       width: 100%;
       height: 540px;
-      border-radius: 12px;
+      min-height: 260px;
+      max-height: 1400px;
+      border-radius: 12px 12px 0 0;
       border: 1px solid var(--border);
+      border-bottom: none;
       background-color: var(--canvas-bg);
       background-image: radial-gradient(var(--canvas-dot) 1.25px, transparent 1.25px);
       background-size: 20px 20px;
@@ -496,6 +492,30 @@
     .pureref-viewport.file-drag-over {
       outline: 2px dashed var(--primary);
       outline-offset: -4px;
+    }
+
+    /* 画板底部高度拖拽调节条 */
+    .pureref-height-resizer {
+      width: 100%;
+      height: 18px;
+      border: 1px solid var(--border);
+      border-radius: 0 0 12px 12px;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: ns-resize;
+      color: var(--text-secondary);
+      font-size: 11px;
+      letter-spacing: 1px;
+      user-select: none;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .pureref-height-resizer:hover,
+    .pureref-height-resizer.resizing {
+      background: var(--surface-hover);
+      color: var(--primary);
     }
 
     .pureref-stage {
@@ -950,6 +970,9 @@
         <div class="widget-controls">
           <button class="widget-icon-btn" id="btnAddRefByUrl">+ 图片链接</button>
           <button class="widget-icon-btn" id="btnAddRefByFile">+ 本地图片</button>
+          <button class="widget-icon-btn" id="btnCanvasHeightDown" title="减小画板高度">高度 -</button>
+          <button class="widget-icon-btn" id="btnCanvasHeightUp" title="增加画板高度">高度 +</button>
+          <button class="widget-icon-btn" id="btnCanvasHeightReset" title="恢复默认高度 540px">默认高</button>
           <button class="widget-icon-btn" id="btnResetCanvasView">重置视角</button>
           <button class="widget-icon-btn" id="btnClearRefCanvas">清空画板</button>
           <button class="widget-icon-btn" data-action="toggle-span">通栏/半宽</button>
@@ -958,8 +981,8 @@
       </div>
       <div class="widget-body">
         <div class="pureref-toolbar">
-          <span>支持拖入本地图片、点画板后按 <strong>Ctrl/Cmd + V</strong> 粘贴截图 · 空白处拖拽平移、滚轮缩放 · 拖动图片移动/右下角缩放</span>
-          <span id="canvasZoomLabel">缩放：100% · 共 0 张</span>
+          <span>支持拖入本地图片、点画板后按 <strong>Ctrl/Cmd + V</strong> 粘贴截图 · 空白处拖拽平移、滚轮缩放 · 底部拉杆可自由调节高度</span>
+          <span id="canvasZoomLabel">高度：540px · 缩放：100% · 共 0 张</span>
         </div>
         <div class="pureref-viewport" id="pureRefViewport" tabindex="0">
           <div class="pureref-stage" id="pureRefStage"></div>
@@ -967,6 +990,9 @@
             <div>拖拽图片文件到这里，或点击画板后直接粘贴（Ctrl+V / Cmd+V）参考图</div>
             <div style="font-size:12px;opacity:0.8;">提示：大量高清大图建议优先用图片链接或及时导出 JSON 备份</div>
           </div>
+        </div>
+        <div class="pureref-height-resizer" id="pureRefHeightResizer" title="按住上下拖动调节画板高度">
+          ⋯ 上下拖动调节画板高度 ⋯
         </div>
       </div>
     </section>
@@ -1113,6 +1139,10 @@
       todoMemo: { name: '📝 待办与随手便签' }
     };
 
+    const DEFAULT_CANVAS_HEIGHT = 540;
+    const MIN_CANVAS_HEIGHT = 260;
+    const MAX_CANVAS_HEIGHT = 1400;
+
     const DEFAULT_STATE = {
       categories: ['常用', '设计灵感', '效率工具', '开发资源', '影音阅读'],
       bookmarks: [
@@ -1128,7 +1158,7 @@
         { id: '10', title: '哔哩哔哩', url: 'https://www.bilibili.com', category: '影音阅读', icon: '' }
       ],
       refImages: [],
-      canvasView: { panX: 0, panY: 0, scale: 1 },
+      canvasView: { panX: 0, panY: 0, scale: 1, height: DEFAULT_CANVAS_HEIGHT },
       todos: [
         { id: 't1', text: '整理常用网站书签分类', done: false },
         { id: 't2', text: '拖入几张参考图测试画板排版', done: false }
@@ -1152,6 +1182,12 @@
 
     const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
     document.documentElement.setAttribute('data-theme', savedTheme);
+
+    function clampCanvasHeight(h) {
+      const num = Number(h);
+      if (!num || Number.isNaN(num)) return DEFAULT_CANVAS_HEIGHT;
+      return Math.min(MAX_CANVAS_HEIGHT, Math.max(MIN_CANVAS_HEIGHT, Math.round(num)));
+    }
 
     function loadState() {
       try {
@@ -1177,7 +1213,8 @@
         canvasView: {
           panX: Number(parsed.canvasView?.panX) || 0,
           panY: Number(parsed.canvasView?.panY) || 0,
-          scale: Number(parsed.canvasView?.scale) > 0 ? Number(parsed.canvasView.scale) : 1
+          scale: Number(parsed.canvasView?.scale) > 0 ? Number(parsed.canvasView.scale) : 1,
+          height: clampCanvasHeight(parsed.canvasView?.height)
         },
         todos: Array.isArray(parsed.todos) ? parsed.todos : base.todos,
         memo: typeof parsed.memo === 'string' ? parsed.memo : '',
@@ -1458,6 +1495,7 @@
     const stageEl = document.getElementById('pureRefStage');
     const emptyTipEl = document.getElementById('pureRefEmptyTip');
     const zoomLabelEl = document.getElementById('canvasZoomLabel');
+    const heightResizerEl = document.getElementById('pureRefHeightResizer');
 
     function getMaxZIndex() {
       if (!state.refImages.length) return 1;
@@ -1466,9 +1504,54 @@
 
     function applyCanvasTransform() {
       const { panX, panY, scale } = state.canvasView;
+      const height = clampCanvasHeight(state.canvasView.height);
+      viewportEl.style.height = `${height}px`;
       stageEl.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
-      zoomLabelEl.textContent = `缩放：${Math.round(scale * 100)}% · 共 ${state.refImages.length} 张`;
+      zoomLabelEl.textContent = `高度：${height}px · 缩放：${Math.round(scale * 100)}% · 共 ${state.refImages.length} 张`;
     }
+
+    function setCanvasHeight(nextHeight, shouldSave = true) {
+      state.canvasView.height = clampCanvasHeight(nextHeight);
+      applyCanvasTransform();
+      if (shouldSave) saveState();
+    }
+
+    // 高度加减与重置按钮
+    document.getElementById('btnCanvasHeightDown').onclick = () => {
+      setCanvasHeight(state.canvasView.height - 120);
+    };
+
+    document.getElementById('btnCanvasHeightUp').onclick = () => {
+      setCanvasHeight(state.canvasView.height + 120);
+    };
+
+    document.getElementById('btnCanvasHeightReset').onclick = () => {
+      setCanvasHeight(DEFAULT_CANVAS_HEIGHT);
+      showToast(`已恢复默认高度 ${DEFAULT_CANVAS_HEIGHT}px`);
+    };
+
+    // 底部拉杆上下拖拽调节高度
+    heightResizerEl.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const startY = e.clientY;
+      const startH = clampCanvasHeight(state.canvasView.height);
+      heightResizerEl.classList.add('resizing');
+
+      function onHeightMove(ev) {
+        setCanvasHeight(startH + (ev.clientY - startY), false);
+      }
+
+      function onHeightUp() {
+        heightResizerEl.classList.remove('resizing');
+        window.removeEventListener('mousemove', onHeightMove);
+        window.removeEventListener('mouseup', onHeightUp);
+        saveState();
+      }
+
+      window.addEventListener('mousemove', onHeightMove);
+      window.addEventListener('mouseup', onHeightUp);
+    });
 
     function addImageToCanvas(src, naturalW = 240, naturalH = 180, offsetIdx = 0) {
       const maxWidth = 260;
@@ -1476,7 +1559,6 @@
       const width = Math.min(maxWidth, Math.max(120, naturalW || 220));
       const height = Math.round(width * ratio);
 
-      // 自动错开新放入图片的位置，避免完全重叠
       const count = state.refImages.length + offsetIdx;
       const col = count % 5;
       const row = Math.floor(count / 5) % 3;
@@ -1569,7 +1651,6 @@
         resizeHandle.className = 'ref-resize-handle';
         resizeHandle.title = '拖动缩放图片';
 
-        // 拖动图片移动
         box.addEventListener('mousedown', (e) => {
           if (e.target.closest('.ref-item-bar') || e.target === resizeHandle) return;
           e.stopPropagation();
@@ -1601,11 +1682,9 @@
           window.addEventListener('mouseup', onUp);
         });
 
-        // 拖动右下角缩放图片
         resizeHandle.addEventListener('mousedown', (e) => {
           e.stopPropagation();
           const startX = e.clientX;
-          const startY = e.clientY;
           const origW = item.w;
           const origH = item.h;
           const aspect = origH / origW || 1;
@@ -1676,7 +1755,7 @@
       saveState();
     }, { passive: false });
 
-    // 拖拽本地图片文件或网页图片进画板
+    // 拖拽本地图片或网络图片进画板
     viewportEl.addEventListener('dragover', (e) => {
       if (draggedWidgetId) return;
       e.preventDefault();
@@ -1728,7 +1807,6 @@
       showToast(`已粘贴 ${imgItems.length} 张参考图`);
     });
 
-    // 顶部按钮：按链接添加、选本地图片、重置视角、清空画板
     document.getElementById('btnAddRefByUrl').onclick = () => {
       const url = prompt('输入图片网址（URL）：');
       if (!url || !url.trim()) return;
@@ -1750,7 +1828,9 @@
     });
 
     document.getElementById('btnResetCanvasView').onclick = () => {
-      state.canvasView = { panX: 0, panY: 0, scale: 1 };
+      state.canvasView.panX = 0;
+      state.canvasView.panY = 0;
+      state.canvasView.scale = 1;
       saveState();
       applyCanvasTransform();
       showToast('已重置画布视角');
