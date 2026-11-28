@@ -22,6 +22,12 @@
       --danger: #d93025;
       --canvas-bg: #eceff4;
       --canvas-dot: #cbd2dc;
+      /* 柔和经典便签黄（浅色） */
+      --sticky-bg: #fdf5d7;
+      --sticky-header-bg: rgba(180, 145, 45, 0.08);
+      --sticky-border: #e6d698;
+      --sticky-surface: #f6ebb8;
+      --sticky-input-bg: #fffaf0;
     }
 
     [data-theme="dark"] {
@@ -40,6 +46,12 @@
       --danger: #f28b82;
       --canvas-bg: #141518;
       --canvas-dot: #2c2f36;
+      /* 柔和暖黄暗色（深色） */
+      --sticky-bg: #3a321d;
+      --sticky-header-bg: rgba(255, 224, 130, 0.07);
+      --sticky-border: #5c4f2b;
+      --sticky-surface: #493f24;
+      --sticky-input-bg: #2d2716;
     }
 
     * {
@@ -212,7 +224,7 @@
       border-radius: 16px;
       box-shadow: var(--shadow);
       overflow: hidden;
-      transition: opacity 0.15s;
+      transition: opacity 0.15s, background-color 0.2s, border-color 0.2s;
     }
 
     .widget-card.span-full {
@@ -494,7 +506,6 @@
       outline-offset: -4px;
     }
 
-    /* 画板底部高度拖拽调节条 */
     .pureref-height-resizer {
       width: 100%;
       height: 18px;
@@ -685,7 +696,26 @@
       text-align: center;
     }
 
-    /* ================= 模块 4：待办与随手便签 ================= */
+    /* ================= 模块 4：待办与随手便签（柔和便签黄主题） ================= */
+    .widget-card[data-widget-id="todoMemo"] {
+      background-color: var(--sticky-bg);
+      border-color: var(--sticky-border);
+    }
+
+    .widget-card[data-widget-id="todoMemo"] .widget-header {
+      background-color: var(--sticky-header-bg);
+      border-bottom-color: var(--sticky-border);
+    }
+
+    .widget-card[data-widget-id="todoMemo"] .widget-icon-btn {
+      background-color: var(--sticky-input-bg);
+      border-color: var(--sticky-border);
+    }
+
+    .widget-card[data-widget-id="todoMemo"] .widget-icon-btn:hover {
+      background-color: var(--sticky-surface);
+    }
+
     .todo-add-row {
       display: flex;
       gap: 8px;
@@ -696,8 +726,8 @@
       flex: 1;
       padding: 7px 11px;
       border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
+      border: 1px solid var(--sticky-border);
+      background: var(--sticky-input-bg);
       color: var(--text);
       font-size: 13px;
       outline: none;
@@ -724,7 +754,7 @@
       gap: 8px;
       padding: 7px 10px;
       border-radius: 8px;
-      background: var(--surface);
+      background: var(--sticky-surface);
       font-size: 13px;
     }
 
@@ -775,8 +805,8 @@
       resize: vertical;
       padding: 9px 11px;
       border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
+      border: 1px solid var(--sticky-border);
+      background: var(--sticky-input-bg);
       color: var(--text);
       font-family: inherit;
       font-size: 13px;
@@ -1516,7 +1546,6 @@
       if (shouldSave) saveState();
     }
 
-    // 高度加减与重置按钮
     document.getElementById('btnCanvasHeightDown').onclick = () => {
       setCanvasHeight(state.canvasView.height - 120);
     };
@@ -1530,7 +1559,6 @@
       showToast(`已恢复默认高度 ${DEFAULT_CANVAS_HEIGHT}px`);
     };
 
-    // 底部拉杆上下拖拽调节高度
     heightResizerEl.addEventListener('mousedown', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -1716,7 +1744,6 @@
       });
     }
 
-    // 空白处拖拽平移画布
     viewportEl.addEventListener('mousedown', (e) => {
       if (e.target.closest('.ref-item')) return;
       selectedRefId = null;
@@ -1746,7 +1773,6 @@
       window.addEventListener('mouseup', onPanUp);
     });
 
-    // 滚轮缩放画布
     viewportEl.addEventListener('wheel', (e) => {
       e.preventDefault();
       const factor = e.deltaY < 0 ? 1.08 : 0.92;
@@ -1755,7 +1781,6 @@
       saveState();
     }, { passive: false });
 
-    // 拖拽本地图片或网络图片进画板
     viewportEl.addEventListener('dragover', (e) => {
       if (draggedWidgetId) return;
       e.preventDefault();
@@ -1791,7 +1816,6 @@
       }
     });
 
-    // 粘贴图片（Ctrl+V / Cmd+V）
     viewportEl.addEventListener('paste', (e) => {
       const items = Array.from(e.clipboardData?.items || []);
       const imgItems = items.filter(it => it.type.startsWith('image/'));
