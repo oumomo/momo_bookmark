@@ -46,12 +46,12 @@
       --danger: #f28b82;
       --canvas-bg: #141518;
       --canvas-dot: #2c2f36;
-      /* 柔和暖黄暗色（深色） */
-      --sticky-bg: #3a321d;
-      --sticky-header-bg: rgba(255, 224, 130, 0.07);
-      --sticky-border: #5c4f2b;
-      --sticky-surface: #493f24;
-      --sticky-input-bg: #2d2716;
+      /* 与浅色主题一致的传统便签黄色 */
+      --sticky-bg: #fdf5d7;
+      --sticky-header-bg: rgba(180, 145, 45, 0.08);
+      --sticky-border: #e6d698;
+      --sticky-surface: #f6ebb8;
+      --sticky-input-bg: #fffaf0;
     }
 
     * {
@@ -202,13 +202,16 @@
       width: 100%;
       max-width: 1380px;
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      /* 6 个基础列：三分之一=2列、二分之一=3列、三分之二=4列、通栏=6列 */
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 18px;
       align-items: start;
+      /* 用细小的自动行配合 JS 跨行计算，避免被同排高模块撑出大空隙。 */
+      grid-auto-rows: 8px;
     }
 
     .dashboard-grid.cols-3 {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
     }
 
     @media (max-width: 960px) {
@@ -216,6 +219,8 @@
       .dashboard-grid.cols-3 {
         grid-template-columns: 1fr;
       }
+      .dashboard-grid > .widget-card { grid-column: 1 / -1 !important; }
+      .widget-manage-item { flex-wrap:wrap; gap:8px; }
     }
 
     .widget-card {
@@ -242,6 +247,114 @@
     .widget-card.widget-drag-over {
       outline: 2px dashed var(--primary);
     }
+
+    /* 每日英语 */
+    .daily-english-intro { color: var(--text-secondary); font-size: 12px; margin-bottom: 14px; }
+    .daily-english-date { color: #8b6b19; font-weight: 600; }
+    .daily-words { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+    .daily-word { padding: 9px 10px; border-left: 3px solid #a999d1; background: rgba(169, 153, 209, 0.12); border-radius: 0 7px 7px 0; }
+    .daily-word-main { display: flex; align-items: baseline; gap: 6px; }
+    .daily-word strong { color: #765aa9; font-size: 14px; }
+    .daily-word em { color: var(--text-secondary); font-size: 11px; font-style: normal; }
+    .word-speak-btn { border: 0; padding: 2px 3px; border-radius: 5px; background: transparent; color: #765aa9; cursor: pointer; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+    .word-speak-btn svg { width: 15px; height: 15px; display: block; fill: currentColor; }
+    .word-speak-btn:hover { background: rgba(118, 90, 169, 0.15); }
+    .word-speak-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .word-speak-btn.speaking { color: #f18483; transform: scale(1.12); }
+    .daily-word-meaning { font-size: 12px; margin-top: 3px; }
+    .daily-word-example { color: var(--text-secondary); font-size: 11px; line-height: 1.45; margin-top: 3px; }
+    .daily-sentence { margin-top: 16px; padding: 13px 15px; border-radius: 9px; background: rgba(169, 153, 209, 0.12); border: 1px solid rgba(169, 153, 209, 0.35); color: var(--text); }
+    .daily-sentence-label { color: #765aa9; font-size: 11px; font-weight: 700; margin-bottom: 5px; }
+    .daily-sentence-en { font-size: 14px; font-weight: 600; line-height: 1.5; }
+    .daily-sentence-zh { font-size: 12px; margin-top: 5px; }
+    @media (max-width: 600px) { .daily-words { grid-template-columns: 1fr; } }
+
+    .weather-location { color: var(--text-secondary); font-size: 12px; margin-bottom: 12px; }
+    .weather-current { display:flex; align-items:center; gap:12px; padding:12px; border-radius:10px; background:rgba(169,153,209,.12); }
+    .weather-icon { font-size:34px; }
+    .weather-temp { font-size:28px; font-weight:700; }
+    .weather-desc { font-size:12px; color:var(--text-secondary); }
+    .weather-aqi { margin-top:12px; padding:10px 12px; border-radius:9px; color:#30283d; }
+    .weather-aqi.good { background:#d9f2d0; } .weather-aqi.moderate { background:#fff0bd; } .weather-aqi.unhealthy { background:#ffd2b8; } .weather-aqi.bad { background:#f6b4c4; } .weather-aqi.hazardous { background:#d7b9df; }
+    .weather-aqi-title { display:flex; justify-content:space-between; font-weight:700; font-size:13px; }
+    .weather-aqi-note { margin-top:4px; font-size:11px; }
+    .weather-forecast { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; margin-top:12px; }
+    .weather-day { padding:7px 3px; border:1px solid var(--border); border-radius:7px; text-align:center; font-size:11px; }
+    .weather-day-temp { margin-top:4px; font-weight:600; }
+    .weather-actions { display:flex; gap:6px; margin-top:10px; }
+    .weather-city-form { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+    .weather-city-form input { flex:1; min-width:100px; width:0; }
+    .weather-city-form input, .weather-city-form button, .weather-city-form select { border:1px solid var(--border); border-radius:7px; padding:6px 8px; background:var(--surface); color:var(--text); font:inherit; font-size:12px; }
+    .weather-city-form button { cursor:pointer; }
+    .weather-city-form select, .weather-city-form .weather-desc { width:100%; }
+    .weather-city-form select[hidden] { display:none; }
+    .weather-actions button { border:1px solid var(--border); border-radius:7px; padding:5px 8px; background:var(--surface); color:var(--text); cursor:pointer; font-size:11px; }
+
+    /* MapCrunch 嵌入区域 */
+    .mapcrunch-frame-wrap { position: relative; min-height: 620px; background: var(--surface); }
+    .mapcrunch-frame { display: block; width: 100%; height: 620px; border: 0; background: #fff; }
+    .mapcrunch-fallback { padding: 14px 16px; color: var(--text-secondary); font-size: 12px; }
+    .mapcrunch-fallback a { color: var(--primary); font-weight: 600; }
+    .daily-art-image { display:block; width:100%; max-height:330px; object-fit:contain; background:var(--surface); border-radius:8px; margin:10px 0 14px; }
+    .daily-art-date, .daily-art-credit { font-size:11px; color:var(--text-secondary); }
+    .daily-art-title { font-size:17px; margin:0 0 6px; }
+    .daily-art-description { font-size:13px; line-height:1.8; margin:12px 0; }
+    .daily-art-credit a { color:var(--primary); }
+    @media (max-width: 600px) { .mapcrunch-frame-wrap, .mapcrunch-frame { min-height: 520px; height: 520px; } }
+
+    /* 悬浮像素小人：可拖动，角色本身只做轻微呼吸。 */
+    .pixel-companion {
+      --companion-x: 24px;
+      --companion-y: 24px;
+      position: fixed;
+      z-index: 500;
+      right: var(--companion-x);
+      bottom: var(--companion-y);
+      width: 256px;
+      user-select: none;
+      touch-action: none;
+      cursor: grab;
+      overflow: visible;
+    }
+    .pixel-companion.dragging { cursor: grabbing; }
+    .pixel-sprite { display: block; width: 256px; height: 192px; object-fit: contain; image-rendering: pixelated; image-rendering: crisp-edges; animation: pixel-breathe 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+    .pixel-companion img.pixel-sprite { object-fit: contain; }
+    .pixel-companion.chat-open .pixel-sprite { animation-duration: 1.2s; }
+    .pixel-companion.sleeping .pixel-sprite { animation: pixel-sleep 4.5s ease-in-out infinite; }
+    @keyframes pixel-sleep { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1px); } }
+    .companion-chat {
+      position: absolute;
+      right: 0;
+      bottom: calc(100% + 10px);
+      width: 310px;
+      max-width: min(310px, calc(100vw - 24px));
+      overflow: hidden;
+      border: 1px solid #c9b9e6;
+      border-radius: 14px;
+      background: var(--card-bg);
+      color: var(--text);
+      box-shadow: 0 10px 28px rgba(41, 33, 61, 0.24);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px) scale(0.96);
+      transform-origin: bottom right;
+      transition: opacity 0.18s, transform 0.18s;
+    }
+    .pixel-companion.chat-open .companion-chat { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+    .companion-chat-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: rgba(169, 153, 209, 0.16); border-bottom: 1px solid rgba(169, 153, 209, 0.3); font-size: 13px; font-weight: 700; }
+    .companion-chat-close { border: 0; background: transparent; color: var(--text-secondary); cursor: pointer; font-size: 18px; line-height: 1; }
+    .companion-messages { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; padding: 12px; font-size: 12.5px; line-height: 1.5; }
+    .companion-message { max-width: 86%; padding: 7px 9px; border-radius: 10px; white-space: pre-wrap; }
+    .companion-message.ai { align-self: flex-start; background: rgba(169, 153, 209, 0.15); }
+    .companion-message.user { align-self: flex-end; background: #765aa9; color: #fff; }
+    .companion-quick-actions { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 12px 9px; }
+    .companion-quick-actions button { border: 1px solid #c9b9e6; border-radius: 999px; padding: 4px 7px; background: transparent; color: #765aa9; cursor: pointer; font-size: 11px; }
+    .companion-quick-actions button:hover { background: rgba(169, 153, 209, 0.16); }
+    .companion-chat-form { display: flex; gap: 6px; padding: 9px; border-top: 1px solid var(--border); }
+    .companion-chat-input { min-width: 0; flex: 1; border: 1px solid var(--border); border-radius: 8px; padding: 7px 8px; background: var(--surface); color: var(--text); outline: none; font: inherit; font-size: 12px; }
+    .companion-chat-send { border: 0; border-radius: 8px; padding: 0 10px; background: #765aa9; color: #fff; cursor: pointer; }
+    @keyframes pixel-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+    @media (max-width: 600px) { .pixel-companion, .pixel-sprite { width: 192px; height: 144px; } .pixel-companion { right: 12px; bottom: 14px; } }
 
     .widget-header {
       padding: 12px 16px;
@@ -298,6 +411,10 @@
       color: var(--text);
     }
 
+    .widget-width-select { max-width: 92px; cursor: pointer; }
+    body.layout-locked .drag-handle { cursor: default; opacity: .45; }
+    body.layout-locked .widget-card { cursor: default; }
+
     .widget-body {
       padding: 16px;
     }
@@ -353,15 +470,23 @@
     .bookmark-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-      gap: 8px 6px;
+      gap: 4px 2px;
     }
+    .bookmark-tools { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+    .bookmark-tools select { border:1px solid var(--border); border-radius:8px; padding:5px 8px; background:var(--surface); color:var(--text); font-size:12px; }
+    .bookmark-grid.list-view { display:flex; flex-direction:column; gap:5px; }
+    .bookmark-grid.list-view .bookmark-card { flex-direction:row; align-items:center; gap:10px; padding:8px 10px; text-align:left; }
+    .bookmark-grid.list-view .icon-circle { margin:0; width:32px; height:32px; }
+    .bookmark-grid.list-view .bookmark-title { text-align:left; flex:1; }
+    .bookmark-meta { display:none; color:var(--text-secondary); font-size:11px; }
+    .bookmark-grid.list-view .bookmark-meta { display:block; }
 
     .bookmark-card {
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 12px 6px 10px;
+      padding: 7px 4px 6px;
       border-radius: 12px;
       color: var(--text);
       cursor: pointer;
@@ -382,21 +507,21 @@
     }
 
     .icon-circle {
-      width: 44px;
-      height: 44px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       background: var(--surface);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 8px;
+      margin-bottom: 5px;
       overflow: hidden;
       flex-shrink: 0;
     }
 
     .icon-circle img {
-      width: 24px;
-      height: 24px;
+      width: 21px;
+      height: 21px;
       object-fit: contain;
       border-radius: 4px;
     }
@@ -696,15 +821,79 @@
       text-align: center;
     }
 
-    /* ================= 模块 4：待办与随手便签（柔和便签黄主题） ================= */
+    /* ================= 模块 4：待办与随手便签（纸质便签） ================= */
     .widget-card[data-widget-id="todoMemo"] {
+      position: relative;
+      isolation: isolate;
+      overflow: visible;
+      margin-top: 12px;
+      border-radius: 3px 3px 24px 3px;
       background-color: var(--sticky-bg);
+      background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.18), transparent 60%, rgba(166, 124, 15, 0.08));
       border-color: var(--sticky-border);
+      box-shadow: 2px 5px 8px rgba(0, 0, 0, 0.18), 0 16px 24px -16px rgba(0, 0, 0, 0.45);
+    }
+
+    /* 顶部胶带与纸张折角仅作装饰，不拦截操作。 */
+    .widget-card[data-widget-id="todoMemo"]::before {
+      content: "";
+      position: absolute;
+      z-index: 2;
+      top: -12px;
+      left: 50%;
+      width: 92px;
+      height: 25px;
+      transform: translateX(-50%) rotate(-3deg);
+      background: rgba(236, 218, 166, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 1px 3px rgba(78, 59, 12, 0.12);
+      clip-path: polygon(2% 0, 98% 3%, 100% 92%, 96% 100%, 0 96%, 2% 82%, 0 12%);
+      pointer-events: none;
+    }
+
+    .widget-card[data-widget-id="todoMemo"]::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 23px;
+      height: 23px;
+      border-radius: 0 0 22px 0;
+      background: linear-gradient(135deg, rgba(155, 114, 17, 0.12) 0%, var(--sticky-surface) 48%, var(--sticky-border) 51%, var(--sticky-bg) 100%);
+      box-shadow: -2px -2px 3px rgba(115, 88, 15, 0.12);
+      pointer-events: none;
+    }
+
+    [data-theme="dark"] .widget-card[data-widget-id="todoMemo"] {
+      /* 仅便签区域使用深色字，避免继承深色主题的浅色文字 */
+      --text: #332d16;
+      --text-secondary: #665a2e;
+      --primary: #1a73e8;
+      --primary-hover: #1557b0;
+      --danger: #b3261e;
+      color: var(--text);
+    }
+
+    [data-theme="dark"] .widget-card[data-widget-id="todoMemo"] .btn-primary {
+      color: #fff;
+    }
+
+    [data-theme="dark"] .todo-input::placeholder,
+    [data-theme="dark"] .memo-area::placeholder {
+      color: var(--text-secondary);
+      opacity: 1;
     }
 
     .widget-card[data-widget-id="todoMemo"] .widget-header {
       background-color: var(--sticky-header-bg);
       border-bottom-color: var(--sticky-border);
+      border-radius: 2px 2px 0 0;
+      padding-top: 18px;
+      padding-bottom: 14px;
+    }
+
+    .widget-card[data-widget-id="todoMemo"] .widget-body {
+      padding-bottom: 28px;
     }
 
     .widget-card[data-widget-id="todoMemo"] .widget-icon-btn {
@@ -725,7 +914,7 @@
     .todo-input {
       flex: 1;
       padding: 7px 11px;
-      border-radius: 10px;
+      border-radius: 3px;
       border: 1px solid var(--sticky-border);
       background: var(--sticky-input-bg);
       color: var(--text);
@@ -753,7 +942,7 @@
       justify-content: space-between;
       gap: 8px;
       padding: 7px 10px;
-      border-radius: 8px;
+      border-radius: 2px;
       background: var(--sticky-surface);
       font-size: 13px;
     }
@@ -804,19 +993,200 @@
       min-height: 92px;
       resize: vertical;
       padding: 9px 11px;
-      border-radius: 10px;
+      border-radius: 2px;
       border: 1px solid var(--sticky-border);
       background: var(--sticky-input-bg);
+      background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 25px, rgba(143, 112, 31, 0.18) 25px, rgba(143, 112, 31, 0.18) 26px);
+      background-origin: content-box;
+      background-attachment: local;
       color: var(--text);
       font-family: inherit;
       font-size: 13px;
-      line-height: 1.5;
+      line-height: 26px;
       outline: none;
     }
 
     .memo-area:focus {
       border-color: var(--primary);
     }
+
+    /* 多张纸质便签板 */
+    .notes-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .notes-toolbar select,
+    .notes-toolbar input {
+      border: 1px solid #c9b9e6;
+      border-radius: 7px;
+      padding: 7px 9px;
+      background: #fffaf0;
+      color: #29213d;
+      font-size: 12px;
+    }
+
+    .notes-toolbar input { flex: 1; min-width: 130px; }
+
+    .notes-board {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 22px 18px;
+      align-items: start;
+    }
+
+    .note-paper {
+      --note-bg: #fff9ed;
+      --note-accent: #f17f7d;
+      position: relative;
+      min-height: 205px;
+      padding: 22px 17px 17px;
+      color: #30283d;
+      background: var(--note-bg);
+      border: 1px solid rgba(55, 39, 73, 0.14);
+      border-radius: 10px 10px 18px 10px;
+      box-shadow: 5px 7px 0 rgba(74, 57, 107, 0.38), 0 8px 14px rgba(38, 24, 59, 0.18);
+      transform: rotate(-0.8deg);
+      cursor: grab;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+    }
+
+    .note-paper:active { cursor: grabbing; }
+    .note-paper.note-dragging { opacity: 0.45; transform: rotate(0deg) scale(0.98); }
+    .note-paper.note-drag-over { box-shadow: 0 0 0 3px #f18483, 5px 7px 0 rgba(74, 57, 107, 0.38); }
+
+    /* 便签内部控件仍可正常输入、勾选和点击。 */
+    .note-paper input,
+    .note-paper textarea,
+    .note-paper button { cursor: auto; }
+    .note-paper button { cursor: pointer; }
+
+    .note-paper:nth-child(2n) { transform: rotate(0.9deg); }
+    .note-paper:nth-child(3n) { transform: rotate(-0.2deg); }
+    .note-paper.note-todo { --note-bg: #fff8ec; --note-accent: #f18483; }
+    /* 随手记录：参考图中的紫色压条撕边纸与圆形便签，纸面统一为传统便签黄 */
+    .note-paper.note-lined {
+      --note-bg: #fff59d;
+      --note-accent: #a999d1;
+      border-radius: 2px;
+      clip-path: polygon(0 0, 100% 0, 100% 96%, 94% 100%, 87% 96%, 80% 100%, 73% 96%, 65% 100%, 57% 96%, 50% 100%, 42% 96%, 34% 100%, 27% 96%, 19% 100%, 11% 96%, 0 100%);
+    }
+    .note-paper.note-coral {
+      --note-bg: #a999d1;
+      --note-accent: #f18483;
+      color: #30283d;
+      border-radius: 2px;
+      min-height: 205px;
+      padding: 22px 17px 17px;
+      clip-path: polygon(0 0, 100% 0, 100% 96%, 94% 100%, 87% 96%, 80% 100%, 73% 96%, 65% 100%, 57% 96%, 50% 100%, 42% 96%, 34% 100%, 27% 96%, 19% 100%, 11% 96%, 0 100%);
+      box-shadow: 5px 7px 0 rgba(241, 132, 131, 0.7), 0 8px 14px rgba(38, 24, 59, 0.18);
+    }
+
+    .note-paper::before {
+      content: "";
+      position: absolute;
+      top: -8px;
+      left: 18px;
+      width: 54px;
+      height: 17px;
+      background: rgba(190, 178, 220, 0.72);
+      transform: rotate(-3deg);
+      pointer-events: none;
+    }
+
+    .note-paper.note-lined::before {
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 20px;
+      background: #a999d1;
+      transform: none;
+      opacity: 0.9;
+    }
+
+    .note-paper.note-coral::before {
+      left: 18px;
+      top: 0;
+      width: 13px;
+      height: 55px;
+      border: 2px solid #4d3b52;
+      border-top: 0;
+      border-radius: 0 0 9px 9px;
+      background: transparent;
+      transform: rotate(7deg);
+      opacity: 0.9;
+    }
+
+    .note-paper.note-todo::after,
+    .note-paper.note-lined::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 25px;
+      height: 25px;
+      background: linear-gradient(135deg, transparent 48%, rgba(209, 187, 151, 0.65) 49%, #eadbc3 51%);
+      border-radius: 0 0 17px 0;
+      pointer-events: none;
+    }
+
+    .note-paper.note-coral::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 25px;
+      height: 25px;
+      background: linear-gradient(135deg, transparent 48%, rgba(209, 187, 151, 0.65) 49%, #eadbc3 51%);
+      border-radius: 0 0 17px 0;
+      pointer-events: none;
+    }
+
+    .note-heading {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 13px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .note-heading input {
+      min-width: 0;
+      flex: 1;
+      border: 0;
+      border-bottom: 1px solid var(--note-accent);
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      outline: none;
+    }
+
+    .note-delete {
+      border: 0;
+      background: transparent;
+      color: inherit;
+      opacity: 0.62;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .note-delete:hover { opacity: 1; }
+    .note-items { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .note-item { display: flex; align-items: flex-start; gap: 7px; font-size: 12.5px; line-height: 1.45; }
+    .note-item input { accent-color: var(--note-accent); margin-top: 3px; }
+    .note-item.done span { text-decoration: line-through; opacity: 0.55; }
+    .note-add-row { display: flex; gap: 6px; margin-top: 14px; }
+    .note-add-row input { min-width: 0; flex: 1; border: 0; border-bottom: 1px solid var(--note-accent); background: transparent; color: inherit; padding: 5px 2px; outline: none; }
+    .note-add-row button { border: 0; border-radius: 50%; width: 24px; height: 24px; background: var(--note-accent); color: #fff; cursor: pointer; }
+    .note-textarea { width: 100%; min-height: 136px; resize: vertical; border: 0; outline: none; color: inherit; background: repeating-linear-gradient(to bottom, transparent 0, transparent 25px, rgba(196, 145, 145, 0.35) 26px, transparent 27px); line-height: 26px; font-family: inherit; font-size: 13px; }
+    .note-paper.note-coral .note-textarea { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 25px, rgba(255, 249, 196, 0.85) 26px, transparent 27px); }
+
+    @media (max-width: 600px) { .notes-board { grid-template-columns: 1fr; } }
 
     /* 弹窗 */
     .modal-backdrop {
@@ -936,12 +1306,7 @@
   <div class="topbar">
     <div class="brand">🧭 我的自定义工作台</div>
     <div class="topbar-actions">
-      <button class="btn btn-primary" id="btnAddBookmark">+ 添加书签</button>
-      <button class="btn" id="btnManageCats">分类管理</button>
       <button class="btn" id="btnCustomizeWidgets">🧩 模块与布局</button>
-      <button class="btn" id="btnImportBrowserHtml">导入浏览器书签</button>
-      <button class="btn" id="btnExportJson">导出备份</button>
-      <button class="btn" id="btnImportJson">恢复备份</button>
       <button class="btn" id="btnToggleTheme">🌓 主题</button>
       <input type="file" id="fileBrowserHtml" accept=".html,.htm" hidden />
       <input type="file" id="fileJson" accept=".json" hidden />
@@ -980,11 +1345,21 @@
           <span>🔖 书签导航</span>
         </div>
         <div class="widget-controls">
-          <button class="widget-icon-btn" data-action="toggle-span">通栏/半宽</button>
+          <button class="widget-icon-btn btn-primary" id="btnAddBookmark">+ 添加书签</button>
+          <button class="widget-icon-btn" id="btnManageCats">分类管理</button>
+          <button class="widget-icon-btn" id="btnImportBrowserHtml">导入浏览器书签</button>
+          <button class="widget-icon-btn" id="btnExportJson">导出备份</button>
+          <button class="widget-icon-btn" id="btnImportJson">恢复备份</button>
+          <select class="widget-icon-btn widget-width-select" data-action="set-width" aria-label="模块宽度"><option value="2">三分之一栏</option><option value="3">二分之一栏</option><option value="4">三分之二栏</option><option value="6">通栏</option></select>
           <button class="widget-icon-btn" data-action="collapse">折叠</button>
         </div>
       </div>
       <div class="widget-body">
+        <div class="bookmark-tools">
+          <select id="bookmarkFilter" aria-label="书签筛选"><option value="all">全部书签</option><option value="favorite">⭐ 我的收藏</option><option value="recent">最近使用</option></select>
+          <select id="bookmarkViewMode" aria-label="书签视图"><option value="grid">图标网格</option><option value="list">紧凑列表</option></select>
+          <span id="bookmarkResultCount" class="text-secondary"></span>
+        </div>
         <div class="category-bar" id="categoryBar"></div>
         <div class="bookmark-grid" id="bookmarkGrid"></div>
       </div>
@@ -1005,7 +1380,7 @@
           <button class="widget-icon-btn" id="btnCanvasHeightReset" title="恢复默认高度 540px">默认高</button>
           <button class="widget-icon-btn" id="btnResetCanvasView">重置视角</button>
           <button class="widget-icon-btn" id="btnClearRefCanvas">清空画板</button>
-          <button class="widget-icon-btn" data-action="toggle-span">通栏/半宽</button>
+          <select class="widget-icon-btn widget-width-select" data-action="set-width" aria-label="模块宽度"><option value="2">三分之一栏</option><option value="3">二分之一栏</option><option value="4">三分之二栏</option><option value="6">通栏</option></select>
           <button class="widget-icon-btn" data-action="collapse">折叠</button>
         </div>
       </div>
@@ -1035,7 +1410,7 @@
           <span>⏰ 时钟与倒计时</span>
         </div>
         <div class="widget-controls">
-          <button class="widget-icon-btn" data-action="toggle-span">通栏/半宽</button>
+          <select class="widget-icon-btn widget-width-select" data-action="set-width" aria-label="模块宽度"><option value="2">三分之一栏</option><option value="3">二分之一栏</option><option value="4">三分之二栏</option><option value="6">通栏</option></select>
           <button class="widget-icon-btn" data-action="collapse">折叠</button>
         </div>
       </div>
@@ -1061,6 +1436,63 @@
       </div>
     </section>
 
+    <!-- 模块 5：当地天气与空气质量 -->
+    <section class="widget-card" data-widget-id="localWeather">
+      <div class="widget-header"><div class="widget-title-group"><span class="drag-handle">⋮⋮</span><span>🌤️ 当地天气与空气质量</span></div><div class="widget-controls"><select class="widget-icon-btn widget-width-select" data-action="set-width" aria-label="模块宽度"><option value="2">三分之一栏</option><option value="3">二分之一栏</option><option value="4">三分之二栏</option><option value="6">通栏</option></select><button class="widget-icon-btn" data-action="collapse">折叠</button></div></div>
+      <div class="widget-body"><div id="weatherLocation" class="weather-location">正在获取当前位置...</div><div id="weatherCurrent" class="weather-current"><span class="weather-icon">⏳</span><div>正在加载天气...</div></div><div id="weatherAqi" class="weather-aqi moderate"><div class="weather-aqi-title"><span>PM2.5 · 美国标准 AQI</span><strong>--</strong></div><div class="weather-aqi-note">正在获取空气质量...</div></div><div id="weatherForecast" class="weather-forecast"></div><div class="weather-actions"><button id="btnWeatherRefresh">↻ 刷新天气</button><button id="btnWeatherLocate">⌖ 重新定位</button></div></div>
+    </section>
+
+    <!-- 模块 4：每日英语 -->
+    <section class="widget-card" data-widget-id="dailyEnglish">
+      <div class="widget-header">
+        <div class="widget-title-group">
+          <span class="drag-handle" title="按住拖拽调整模块位置">⋮⋮</span>
+          <span>📚 每日英语</span>
+        </div>
+        <div class="widget-controls">
+          <select class="widget-icon-btn widget-width-select" data-action="set-width" aria-label="模块宽度"><option value="2">三分之一栏</option><option value="3">二分之一栏</option><option value="4">三分之二栏</option><option value="6">通栏</option></select>
+          <button class="widget-icon-btn" data-action="collapse">折叠</button>
+        </div>
+      </div>
+      <div class="widget-body">
+        <div class="daily-english-intro">每天 10 个雅思高频词 + 1 句实用英语 · <span class="daily-english-date" id="dailyEnglishDate"></span></div>
+        <div class="daily-words" id="dailyWords"></div>
+        <div class="daily-sentence" id="dailySentence"></div>
+      </div>
+    </section>
+
+    <!-- 模块 5：MapCrunch 随机街景 -->
+    <section class="widget-card" data-widget-id="mapCrunch">
+      <div class="widget-header">
+        <div class="widget-title-group">
+          <span class="drag-handle" title="按住拖拽调整模块位置">⋮⋮</span>
+          <span>🌍 MapCrunch 随机街景</span>
+        </div>
+        <div class="widget-controls">
+          <a class="widget-icon-btn" href="https://www.mapcrunch.com/" target="_blank" rel="noopener">新窗口打开</a>
+          <select class="widget-icon-btn widget-width-select" data-action="set-width" aria-label="模块宽度"><option value="2">三分之一栏</option><option value="3">二分之一栏</option><option value="4">三分之二栏</option><option value="6">通栏</option></select>
+          <button class="widget-icon-btn" data-action="collapse">折叠</button>
+        </div>
+      </div>
+      <div class="widget-body" style="padding:0;">
+        <div class="mapcrunch-frame-wrap">
+          <iframe class="mapcrunch-frame" src="https://www.mapcrunch.com/" title="MapCrunch 随机街景" loading="lazy" allowfullscreen></iframe>
+          <div class="mapcrunch-fallback">如果当前浏览器阻止网站嵌入，请点击右上角「新窗口打开」访问 MapCrunch。</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="widget-card" data-widget-id="dailyArt">
+      <div class="widget-header">
+        <div class="widget-title-group"><span class="drag-handle" title="拖动调整模块位置">⋮⋮</span><span>🖼️ 每日艺术</span></div>
+        <div class="widget-controls">
+          <select class="widget-icon-btn widget-width-select" data-action="set-width" aria-label="模块宽度"><option value="2">三分之一栏</option><option value="3">二分之一栏</option><option value="4">三分之二栏</option><option value="6">通栏</option></select>
+          <button class="widget-icon-btn" data-action="collapse">折叠</button>
+        </div>
+      </div>
+      <div class="widget-body" id="dailyArtContent" aria-live="polite">正在加载今日作品…</div>
+    </section>
+
     <!-- 模块 4：待办与随手便签 -->
     <section class="widget-card" data-widget-id="todoMemo">
       <div class="widget-header">
@@ -1069,21 +1501,22 @@
           <span>📝 待办与随手便签</span>
         </div>
         <div class="widget-controls">
-          <button class="widget-icon-btn" data-action="toggle-span">通栏/半宽</button>
+          <select class="widget-icon-btn widget-width-select" data-action="set-width" aria-label="模块宽度"><option value="2">三分之一栏</option><option value="3">二分之一栏</option><option value="4">三分之二栏</option><option value="6">通栏</option></select>
           <button class="widget-icon-btn" data-action="collapse">折叠</button>
         </div>
       </div>
       <div class="widget-body">
-        <div class="todo-add-row">
-          <input type="text" class="todo-input" id="todoInput" placeholder="添加一条待办事项，按回车确认..." />
-          <button class="btn btn-primary" id="btnAddTodo">添加</button>
+        <div class="notes-toolbar">
+          <strong>便签板</strong>
+          <input id="newNoteTitle" placeholder="新便签标题（可选）" />
+          <select id="newNoteType" aria-label="便签类型">
+            <option value="todo">待办清单</option>
+            <option value="lined">横线便签</option>
+            <option value="coral">珊瑚色便签</option>
+          </select>
+          <button class="btn btn-primary" id="btnAddNote">＋新增便签</button>
         </div>
-        <ul class="todo-list" id="todoList"></ul>
-        <div class="memo-label">
-          <span>随手便签（输入即自动保存）</span>
-          <span id="memoStatus">已保存</span>
-        </div>
-        <textarea class="memo-area" id="memoArea" placeholder="在这里记录临时想法、灵感或剪贴内容..."></textarea>
+        <div class="notes-board" id="notesBoard"></div>
       </div>
     </section>
 
@@ -1105,6 +1538,17 @@
       <div class="form-group">
         <label>所属分类</label>
         <select class="form-control" id="bmCategory"></select>
+      </div>
+      <div class="form-group">
+        <label>标签（用逗号分隔，可选）</label>
+        <input type="text" class="form-control" id="bmTags" placeholder="例如：UI, 灵感, 工具" />
+      </div>
+      <div class="form-group">
+        <label>备注（可选）</label>
+        <textarea class="form-control" id="bmNote" rows="3" placeholder="记录这个书签的用途或注意事项..."></textarea>
+      </div>
+      <div class="form-group">
+        <label><input type="checkbox" id="bmFavorite" /> 加入收藏</label>
       </div>
       <div class="form-group">
         <label>自定义图标链接（可选，留空自动抓取）</label>
@@ -1139,15 +1583,27 @@
       <div class="form-group">
         <label>桌面端列数布局</label>
         <select class="form-control" id="gridColsSelect">
-          <option value="2">2 列网格布局（推荐）</option>
-          <option value="3">3 列网格布局</option>
+          <option value="2">2 列网格布局</option>
+          <option value="3">3 列网格布局（推荐）</option>
         </select>
       </div>
+      <div class="form-group">
+        <label>布局预设</label>
+        <select class="form-control" id="layoutPresetSelect">
+          <option value="custom">自定义布局</option>
+          <option value="workspace">工作台模式</option>
+          <option value="inspiration">灵感模式</option>
+          <option value="study">学习模式</option>
+          <option value="minimal">极简模式</option>
+        </select>
+      </div>
+      <div class="form-group"><button class="btn" id="btnToggleLayoutLock">🔓 锁定布局</button></div>
       <div class="form-group">
         <label>显示 / 隐藏模块（也可以直接拖拽模块标题栏的 ⋮⋮ 调整顺序）</label>
         <div class="widget-manage-list" id="widgetManageList"></div>
       </div>
       <div class="modal-footer">
+        <button class="btn" id="btnSaveDefaultLayout">将当前布局设为默认</button>
         <button class="btn" id="btnResetLayout">恢复默认排版</button>
         <button class="btn btn-primary" id="btnCloseWidgetModal">完成</button>
       </div>
@@ -1156,8 +1612,30 @@
 
   <div class="toast" id="toast"></div>
 
+  <!-- 悬浮像素角色：横向像素小人，可拖动并保持轻微呼吸动画。 -->
+  <div class="pixel-companion" id="pixelCompanion" role="img" aria-label="悬浮像素小人">
+    <div class="companion-chat" id="companionChat" role="dialog" aria-label="Momo AI 对话">
+      <div class="companion-chat-header"><span>✨ Momo AI</span><button class="companion-chat-close" id="companionChatClose" aria-label="关闭聊天">×</button></div>
+      <div class="companion-messages" id="companionMessages"></div>
+      <div class="companion-quick-actions" id="companionQuickActions">
+        <button type="button" data-prompt="帮我想一个有趣的点子">💡 想个点子</button>
+        <button type="button" data-prompt="帮我把这句话润色得更自然">✍️ 帮我润色</button>
+        <button type="button" data-prompt="推荐一个值得去的地方">🌍 推荐地方</button>
+        <button type="button" data-prompt="给我一个好看的配色方案">🎨 给个配色</button>
+        <button type="button" data-prompt="陪我随便聊两句">🎲 随便聊聊</button>
+      </div>
+      <form class="companion-chat-form" id="companionChatForm">
+        <input class="companion-chat-input" id="companionChatInput" autocomplete="off" placeholder="和 Momo 说点什么…" />
+        <button class="companion-chat-send" type="submit">发送</button>
+      </form>
+    </div>
+    <img class="pixel-sprite" src="./momo.png?v=D0E27144985F" data-awake-src="./momo.png?v=D0E27144985F" data-sleep-src="./momo_sleep.png" alt="像素小人" width="256" height="192" draggable="false" />
+  </div>
+
   <script>
     const STORAGE_KEY = 'custom_igoogle_dashboard_v3';
+    const LAYOUT_STORAGE_KEY = 'custom_igoogle_dashboard_layout_v1';
+    const DEFAULT_LAYOUT_STORAGE_KEY = 'custom_igoogle_dashboard_default_layout_v1';
     const V2_KEY = 'custom_igoogle_dashboard_v2';
     const LEGACY_KEY = 'custom_google_bookmarks_v1';
     const THEME_KEY = 'custom_google_bookmarks_theme';
@@ -1166,6 +1644,10 @@
       bookmarks: { name: '🔖 书签导航' },
       pureRefCanvas: { name: '🖼️ 参考图画板（PureRef 风格）' },
       clockTimer: { name: '⏰ 时钟与倒计时' },
+      dailyEnglish: { name: '📚 每日英语' },
+      localWeather: { name: '🌤️ 当地天气与空气质量' },
+      mapCrunch: { name: '🌍 MapCrunch 随机街景' },
+      dailyArt: { name: '🖼️ 每日艺术' },
       todoMemo: { name: '📝 待办与随手便签' }
     };
 
@@ -1176,8 +1658,8 @@
     const DEFAULT_STATE = {
       categories: ['常用', '设计灵感', '效率工具', '开发资源', '影音阅读'],
       bookmarks: [
-        { id: '1', title: 'Google', url: 'https://www.google.com', category: '常用', icon: '' },
-        { id: '2', title: 'YouTube', url: 'https://www.youtube.com', category: '影音阅读', icon: '' },
+        { id: '1', title: 'Google', url: 'https://www.google.com', category: '常用', icon: '', tags: [], note: '', favorite: false, lastVisitedAt: 0, visitCount: 0 },
+        { id: '2', title: 'YouTube', url: 'https://www.youtube.com', category: '影音阅读', icon: '', tags: [], note: '', favorite: false, lastVisitedAt: 0, visitCount: 0 },
         { id: '3', title: 'GitHub', url: 'https://github.com', category: '开发资源', icon: '' },
         { id: '4', title: 'Pinterest', url: 'https://www.pinterest.com', category: '设计灵感', icon: '' },
         { id: '5', title: 'ArtStation', url: 'https://www.artstation.com', category: '设计灵感', icon: '' },
@@ -1194,20 +1676,31 @@
         { id: 't2', text: '拖入几张参考图测试画板排版', done: false }
       ],
       memo: '',
+      notes: [
+        { id: 'n1', type: 'todo', title: 'To Do Lists', items: [{ id: 'i1', text: '整理常用网站书签分类', done: false }, { id: 'i2', text: '拖入几张参考图测试画板排版', done: false }] },
+        { id: 'n2', type: 'lined', title: '随手记录', content: '' }
+      ],
       layout: {
-        cols: 2,
-        order: ['bookmarks', 'pureRefCanvas', 'clockTimer', 'todoMemo'],
+        layoutVersion: 2,
+        locked: false,
+        preset: 'workspace',
+        cols: 3,
+        order: ['bookmarks', 'pureRefCanvas', 'clockTimer', 'localWeather', 'dailyEnglish', 'todoMemo', 'mapCrunch', 'dailyArt'],
         hidden: [],
         collapsed: [],
-        spanFull: ['bookmarks', 'pureRefCanvas']
+        spanFull: ['bookmarks', 'pureRefCanvas'],
+        widths: { bookmarks: 6, pureRefCanvas: 6, clockTimer: 2, localWeather: 2, dailyEnglish: 2, todoMemo: 2, mapCrunch: 4, dailyArt: 2 }
       }
     };
 
     let state = loadState();
     let activeCategory = 'ALL';
     let searchQuery = '';
+    let bookmarkFilter = 'all';
+    let bookmarkViewMode = 'grid';
     let draggedBookmarkId = null;
     let draggedWidgetId = null;
+    let draggedNoteId = null;
     let selectedRefId = null;
 
     const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
@@ -1220,25 +1713,32 @@
     }
 
     function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(V2_KEY);
-        if (raw) return mergeWithDefault(JSON.parse(raw));
-        const legacyRaw = localStorage.getItem(LEGACY_KEY);
-        if (legacyRaw) {
-          const legacy = JSON.parse(legacyRaw);
-          return mergeWithDefault({ categories: legacy.categories, bookmarks: legacy.bookmarks });
-        }
-        return structuredClone(DEFAULT_STATE);
-      } catch {
-        return structuredClone(DEFAULT_STATE);
-      }
+      // 各存储项独立读取，完整数据缺失或损坏时仍可恢复单独保存的布局。
+      const readObject = key => {
+        try {
+          const value = JSON.parse(localStorage.getItem(key));
+          return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+        } catch { return null; }
+      };
+      const parsed = readObject(STORAGE_KEY) || readObject(V2_KEY) || readObject(LEGACY_KEY) || {};
+      const validLayout = layout => layout && Array.isArray(layout.order) && layout.order.some(id => Object.prototype.hasOwnProperty.call(WIDGET_META, id));
+      const savedLayout = readObject(LAYOUT_STORAGE_KEY);
+      const defaultLayout = readObject(DEFAULT_LAYOUT_STORAGE_KEY);
+      if (validLayout(savedLayout)) parsed.layout = savedLayout;
+      else if (!validLayout(parsed.layout) && validLayout(defaultLayout)) parsed.layout = defaultLayout;
+      return mergeWithDefault(parsed);
     }
 
     function mergeWithDefault(parsed) {
       const base = structuredClone(DEFAULT_STATE);
+      const normalizeBookmark = bookmark => ({ ...bookmark, tags: Array.isArray(bookmark.tags) ? bookmark.tags : [], note: typeof bookmark.note === 'string' ? bookmark.note : '', favorite: Boolean(bookmark.favorite), lastVisitedAt: Number(bookmark.lastVisitedAt) || 0, visitCount: Number(bookmark.visitCount) || 0 });
+      const savedOrder = Array.isArray(parsed.layout?.order) ? parsed.layout.order : base.layout.order;
+      // 保留用户保存的顺序，只补充新版本新增的模块，避免每次刷新被默认顺序覆盖。
+      const order = [...new Set(savedOrder.filter(id => Object.prototype.hasOwnProperty.call(WIDGET_META, id)))];
+      base.layout.order.forEach(id => { if (!order.includes(id)) order.push(id); });
       return {
         categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : base.categories,
-        bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : base.bookmarks,
+        bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks.map(normalizeBookmark) : base.bookmarks.map(normalizeBookmark),
         refImages: Array.isArray(parsed.refImages) ? parsed.refImages : [],
         canvasView: {
           panX: Number(parsed.canvasView?.panX) || 0,
@@ -1248,21 +1748,42 @@
         },
         todos: Array.isArray(parsed.todos) ? parsed.todos : base.todos,
         memo: typeof parsed.memo === 'string' ? parsed.memo : '',
+        notes: Array.isArray(parsed.notes) && parsed.notes.length ? parsed.notes : [
+          { id: 'n' + Date.now(), type: 'todo', title: 'To Do Lists', items: Array.isArray(parsed.todos) ? parsed.todos : base.todos },
+          { id: 'n' + (Date.now() + 1), type: 'lined', title: '随手记录', content: typeof parsed.memo === 'string' ? parsed.memo : '' }
+        ],
         layout: {
-          cols: parsed.layout?.cols === 3 ? 3 : 2,
-          order: Array.isArray(parsed.layout?.order) && parsed.layout.order.length ? parsed.layout.order : base.layout.order,
+          // 旧版本默认是 2 列；升级后首次载入统一切换到更适合新增模块的 3 列。
+          layoutVersion: 2,
+          locked: Boolean(parsed.layout?.locked),
+          preset: parsed.layout?.preset || 'custom',
+          cols: parsed.layout?.cols === 2 || parsed.layout?.cols === 3 ? parsed.layout.cols : 3,
+          order,
           hidden: Array.isArray(parsed.layout?.hidden) ? parsed.layout.hidden : [],
           collapsed: Array.isArray(parsed.layout?.collapsed) ? parsed.layout.collapsed : [],
-          spanFull: Array.isArray(parsed.layout?.spanFull) ? parsed.layout.spanFull : base.layout.spanFull
+          spanFull: Array.isArray(parsed.layout?.spanFull) ? parsed.layout.spanFull : base.layout.spanFull,
+          widths: parsed.layout?.widths && typeof parsed.layout.widths === 'object' ? { ...base.layout.widths, ...parsed.layout.widths } : base.layout.widths
         }
       };
     }
 
     function saveState() {
       try {
+        state.layout.layoutVersion = 2;
+        localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(state.layout));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch {
         showToast('⚠️ 本地存储空间已满，建议点击「导出备份」保存 JSON 文件');
+      }
+    }
+
+    function saveLayoutState() {
+      state.layout.layoutVersion = 2;
+      try {
+        localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(state.layout));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        showToast('⚠️ 布局保存失败，请检查浏览器存储权限');
       }
     }
 
@@ -1274,6 +1795,130 @@
       el._timer = setTimeout(() => el.classList.remove('show'), 2800);
     }
 
+    /* ================= 悬浮像素角色 ================= */
+    const companion = document.getElementById('pixelCompanion');
+    const COMPANION_POSITION_KEY = 'custom_dashboard_pixel_companion_position';
+    let companionDrag = null;
+    let companionChatMoved = false;
+    let companionDidMove = false;
+    let companionIdleTimer = null;
+    const COMPANION_IDLE_DELAY = 5 * 60 * 1000;
+    const companionSprite = document.querySelector('.pixel-sprite');
+
+    function wakeCompanion() {
+      companion.classList.remove('sleeping');
+      if (companionSprite.src !== new URL(companionSprite.dataset.awakeSrc, document.baseURI).href) companionSprite.src = companionSprite.dataset.awakeSrc;
+      resetCompanionIdleTimer();
+    }
+    function putCompanionToSleep() {
+      if (companion.classList.contains('chat-open') || companionDrag) {
+        resetCompanionIdleTimer();
+        return;
+      }
+      companion.classList.add('sleeping');
+      companionSprite.src = companionSprite.dataset.sleepSrc;
+    }
+    function resetCompanionIdleTimer() {
+      clearTimeout(companionIdleTimer);
+      companionIdleTimer = window.setTimeout(putCompanionToSleep, COMPANION_IDLE_DELAY);
+    }
+    ['pointermove', 'keydown', 'scroll', 'touchstart'].forEach(eventName => {
+      document.addEventListener(eventName, wakeCompanion, { passive: true });
+    });
+    resetCompanionIdleTimer();
+    try {
+      const savedPosition = JSON.parse(localStorage.getItem(COMPANION_POSITION_KEY));
+      if (savedPosition && Number.isFinite(savedPosition.right) && Number.isFinite(savedPosition.bottom)) {
+        companion.style.setProperty('--companion-x', `${Math.max(8, savedPosition.right)}px`);
+        companion.style.setProperty('--companion-y', `${Math.max(8, savedPosition.bottom)}px`);
+      }
+    } catch { /* 使用默认位置 */ }
+
+    companion.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      if (event.target.closest('.companion-chat')) return;
+      wakeCompanion();
+      const rect = companion.getBoundingClientRect();
+      companionDrag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, startRight: window.innerWidth - rect.right, startBottom: window.innerHeight - rect.bottom };
+      companionDidMove = false;
+      companion.classList.add('dragging');
+      companion.setPointerCapture(event.pointerId);
+    });
+    companion.addEventListener('pointermove', event => {
+      if (!companionDrag || event.pointerId !== companionDrag.pointerId) return;
+      if (Math.abs(event.clientX - companionDrag.startX) > 5 || Math.abs(event.clientY - companionDrag.startY) > 5) companionDidMove = true;
+      const right = Math.max(8, Math.min(window.innerWidth - companion.offsetWidth - 8, companionDrag.startRight - (event.clientX - companionDrag.startX)));
+      const bottom = Math.max(8, Math.min(window.innerHeight - companion.offsetHeight - 8, companionDrag.startBottom - (event.clientY - companionDrag.startY)));
+      companion.style.setProperty('--companion-x', `${right}px`);
+      companion.style.setProperty('--companion-y', `${bottom}px`);
+    });
+    const finishCompanionDrag = event => {
+      if (!companionDrag || (event.pointerId !== undefined && event.pointerId !== companionDrag.pointerId)) return;
+      const wasClick = !companionDidMove && !event.target.closest('.companion-chat');
+      const right = parseFloat(getComputedStyle(companion).right);
+      const bottom = parseFloat(getComputedStyle(companion).bottom);
+      localStorage.setItem(COMPANION_POSITION_KEY, JSON.stringify({ right, bottom }));
+      companion.classList.remove('dragging');
+      companionDrag = null;
+      if (wasClick) openCompanionChat();
+    };
+    companion.addEventListener('pointerup', finishCompanionDrag);
+    companion.addEventListener('pointercancel', finishCompanionDrag);
+
+    const companionChat = document.getElementById('companionChat');
+    const companionMessages = document.getElementById('companionMessages');
+    const companionInput = document.getElementById('companionChatInput');
+    function addCompanionMessage(text, type = 'ai') {
+      const message = document.createElement('div');
+      message.className = `companion-message ${type}`;
+      message.textContent = text;
+      companionMessages.appendChild(message);
+      companionMessages.scrollTop = companionMessages.scrollHeight;
+    }
+    function openCompanionChat() {
+      wakeCompanion();
+      companion.classList.add('chat-open');
+      if (!companionChatMoved) {
+        addCompanionMessage('嗨，我是 Momo。想聊点什么？');
+        companionChatMoved = true;
+      }
+      companionInput.focus();
+    }
+    function closeCompanionChat() { companion.classList.remove('chat-open'); }
+    companion.addEventListener('click', event => {
+      if (event.target.closest('.companion-chat') || companionDidMove) {
+        companionDidMove = false;
+        return;
+      }
+      openCompanionChat();
+      wakeCompanion();
+      event.stopPropagation();
+    });
+    document.getElementById('companionChatClose').onclick = closeCompanionChat;
+    // 第一版先提供本地即时回复，后续接入 AI API 时只需替换此函数。
+    function getCompanionReply(prompt) {
+      const text = prompt.toLowerCase();
+      if (text.includes('点子')) return '可以试试：做一个“每日一张参考图”的灵感墙，每张图附一句你的观察。';
+      if (text.includes('润色')) return '当然可以，把想润色的原文发给我，我会给你自然、正式和口语三个版本。';
+      if (text.includes('地方') || text.includes('旅行')) return '推荐去葡萄牙波尔图：色彩丰富、街道适合漫步，也很适合寻找设计灵感。';
+      if (text.includes('配色')) return '试试这组配色：深紫 #271D3B、薰衣草紫 #A999D1、珊瑚色 #F18483、奶油白 #FFF9ED。';
+      if (text.includes('聊')) return '好呀。今天不必急着完成所有事情，先做一件让自己舒服的小事吧。';
+      return '我收到啦。现在我是本地演示模式，后续接入 AI 后就能认真回答你的问题了。';
+    }
+    function sendCompanionMessage(prompt) {
+      const text = prompt.trim();
+      if (!text) return;
+      openCompanionChat();
+      addCompanionMessage(text, 'user');
+      companionInput.value = '';
+      window.setTimeout(() => addCompanionMessage(getCompanionReply(text)), 220);
+    }
+    document.getElementById('companionChatForm').addEventListener('submit', event => { event.preventDefault(); sendCompanionMessage(companionInput.value); });
+    document.getElementById('companionQuickActions').addEventListener('click', event => {
+      const button = event.target.closest('[data-prompt]');
+      if (button) sendCompanionMessage(button.dataset.prompt);
+    });
+
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, m => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -1284,6 +1929,9 @@
     function applyLayout() {
       const grid = document.getElementById('dashboardGrid');
       grid.classList.toggle('cols-3', state.layout.cols === 3);
+      document.body.classList.toggle('layout-locked', Boolean(state.layout.locked));
+      const lockButton = document.getElementById('btnToggleLayoutLock');
+      if (lockButton) lockButton.textContent = state.layout.locked ? '🔒 解锁布局' : '🔓 锁定布局';
 
       Object.keys(WIDGET_META).forEach(id => {
         if (!state.layout.order.includes(id)) state.layout.order.push(id);
@@ -1295,11 +1943,48 @@
         grid.appendChild(card);
         card.classList.toggle('hidden-widget', state.layout.hidden.includes(id));
         card.classList.toggle('collapsed', state.layout.collapsed.includes(id));
-        card.classList.toggle('span-full', state.layout.spanFull.includes(id));
+        const width = [2, 3, 4, 6].includes(Number(state.layout.widths?.[id]))
+          ? Number(state.layout.widths[id])
+          : (state.layout.spanFull.includes(id) ? 6 : 2);
+        card.style.gridColumn = `span ${width}`;
+        const widthSelect = card.querySelector('[data-action="set-width"]');
+        if (widthSelect) widthSelect.value = String(width);
         const collapseBtn = card.querySelector('[data-action="collapse"]');
         if (collapseBtn) collapseBtn.textContent = state.layout.collapsed.includes(id) ? '展开' : '折叠';
       });
+      requestAnimationFrame(updateMasonryRows);
     }
+
+    function updateMasonryRows() {
+      const grid = document.getElementById('dashboardGrid');
+      if (!grid) return;
+      const styles = getComputedStyle(grid);
+      const rowHeight = parseFloat(styles.gridAutoRows) || 8;
+      const rowGap = parseFloat(styles.rowGap) || 0;
+      grid.querySelectorAll('.widget-card').forEach(card => {
+        if (card.classList.contains('hidden-widget')) {
+          card.style.gridRowEnd = '';
+          return;
+        }
+        // 先清除旧跨度，再按真实高度计算，避免折叠/展开后累计误差。
+        card.style.gridRowEnd = 'auto';
+        const rows = Math.max(1, Math.ceil((card.getBoundingClientRect().height + rowGap) / (rowHeight + rowGap)));
+        card.style.gridRowEnd = `span ${rows}`;
+      });
+    }
+
+    let masonryFrame = null;
+    function scheduleMasonryRows() {
+      if (masonryFrame) return;
+      masonryFrame = requestAnimationFrame(() => {
+        masonryFrame = null;
+        updateMasonryRows();
+      });
+    }
+
+    const dashboardResizeObserver = new ResizeObserver(scheduleMasonryRows);
+    document.querySelectorAll('.widget-card').forEach(card => dashboardResizeObserver.observe(card));
+    window.addEventListener('resize', scheduleMasonryRows);
 
     function initWidgetInteractions() {
       const cards = document.querySelectorAll('.widget-card');
@@ -1307,11 +1992,12 @@
         const id = card.dataset.widgetId;
         const handle = card.querySelector('.drag-handle');
 
-        handle.addEventListener('mousedown', () => card.setAttribute('draggable', 'true'));
+        handle.addEventListener('mousedown', () => { if (!state.layout.locked) card.setAttribute('draggable', 'true'); });
         handle.addEventListener('mouseup', () => card.removeAttribute('draggable'));
 
         card.addEventListener('dragstart', (e) => {
           if (draggedBookmarkId || e.target.closest('.pureref-viewport')) return;
+          if (state.layout.locked) { e.preventDefault(); return; }
           draggedWidgetId = id;
           card.classList.add('widget-dragging');
           e.dataTransfer.effectAllowed = 'move';
@@ -1341,7 +2027,7 @@
           if (fromIdx > -1 && toIdx > -1) {
             const [moved] = state.layout.order.splice(fromIdx, 1);
             state.layout.order.splice(toIdx, 0, moved);
-            saveState();
+            saveLayoutState();
             applyLayout();
           }
         });
@@ -1350,15 +2036,20 @@
           const idx = state.layout.collapsed.indexOf(id);
           if (idx > -1) state.layout.collapsed.splice(idx, 1);
           else state.layout.collapsed.push(id);
-          saveState();
+          saveLayoutState();
           applyLayout();
         });
 
-        card.querySelector('[data-action="toggle-span"]').addEventListener('click', () => {
-          const idx = state.layout.spanFull.indexOf(id);
-          if (idx > -1) state.layout.spanFull.splice(idx, 1);
-          else state.layout.spanFull.push(id);
-          saveState();
+        card.querySelector('[data-action="set-width"]').addEventListener('change', (event) => {
+          if (state.layout.locked) { applyLayout(); return; }
+          const width = Number(event.target.value);
+          state.layout.widths[id] = [2, 3, 4, 6].includes(width) ? width : 2;
+          if (state.layout.widths[id] === 6) {
+            if (!state.layout.spanFull.includes(id)) state.layout.spanFull.push(id);
+          } else {
+            state.layout.spanFull = state.layout.spanFull.filter(widgetId => widgetId !== id);
+          }
+          saveLayoutState();
           applyLayout();
         });
       });
@@ -1375,9 +2066,23 @@
     function getFaviconUrl(url) {
       try {
         const domain = new URL(url).hostname;
-        return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+        return `https://${domain}/favicon.ico`;
       } catch {
         return '';
+      }
+    }
+
+    function getFaviconCandidates(url) {
+      try {
+        const parsed = new URL(url);
+        const domain = parsed.hostname;
+        return [
+          `${parsed.origin}/favicon.ico`,
+          `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`,
+          `https://icons.duckduckgo.com/ip3/${encodeURIComponent(domain)}.ico`
+        ];
+      } catch {
+        return [];
       }
     }
 
@@ -1411,13 +2116,18 @@
     function renderBookmarks() {
       const grid = document.getElementById('bookmarkGrid');
       grid.innerHTML = '';
+      grid.classList.toggle('list-view', bookmarkViewMode === 'list');
 
       const q = searchQuery.trim().toLowerCase();
       const filtered = state.bookmarks.filter(b => {
         const matchCat = activeCategory === 'ALL' || b.category === activeCategory;
-        const matchQuery = !q || b.title.toLowerCase().includes(q) || b.url.toLowerCase().includes(q);
-        return matchCat && matchQuery;
+        const haystack = [b.title, b.url, b.category, b.note, ...(b.tags || [])].join(' ').toLowerCase();
+        const matchQuery = !q || haystack.includes(q);
+        const matchFilter = bookmarkFilter === 'all' || (bookmarkFilter === 'favorite' && b.favorite) || (bookmarkFilter === 'recent' && b.lastVisitedAt);
+        return matchCat && matchQuery && matchFilter;
       });
+      filtered.sort((a, b) => (Number(b.favorite) - Number(a.favorite)) || ((b.lastVisitedAt || 0) - (a.lastVisitedAt || 0)));
+      document.getElementById('bookmarkResultCount').textContent = `找到 ${filtered.length} 个书签`;
 
       if (filtered.length === 0) {
         grid.innerHTML = `<div class="empty-state">当前分类或搜索条件下没有找到书签，点击顶部「+ 添加书签」或「导入浏览器书签」。</div>`;
@@ -1432,6 +2142,9 @@
 
         card.addEventListener('click', (e) => {
           if (e.target.closest('.card-actions')) return;
+          bm.lastVisitedAt = Date.now();
+          bm.visitCount = (bm.visitCount || 0) + 1;
+          saveState();
           window.open(bm.url, '_blank', 'noopener');
         });
 
@@ -1471,10 +2184,17 @@
         const iconCircle = document.createElement('div');
         iconCircle.className = 'icon-circle';
         const img = document.createElement('img');
-        img.src = bm.icon || getFaviconUrl(bm.url);
+        const faviconCandidates = bm.icon ? [bm.icon] : getFaviconCandidates(bm.url);
+        let faviconIndex = 0;
+        img.src = faviconCandidates[faviconIndex] || getFaviconUrl(bm.url);
         img.alt = bm.title;
         img.loading = 'lazy';
         img.onerror = () => {
+          faviconIndex += 1;
+          if (faviconIndex < faviconCandidates.length) {
+            img.src = faviconCandidates[faviconIndex];
+            return;
+          }
           iconCircle.innerHTML = `<div class="fallback-avatar" style="background:${getAvatarColor(bm.title)}">${escapeHtml((bm.title[0] || '?').toUpperCase())}</div>`;
         };
         iconCircle.appendChild(img);
@@ -1482,6 +2202,10 @@
         const titleEl = document.createElement('div');
         titleEl.className = 'bookmark-title';
         titleEl.textContent = bm.title;
+
+        const meta = document.createElement('div');
+        meta.className = 'bookmark-meta';
+        meta.textContent = `${(bm.tags || []).join(' · ')}${bm.note ? ` · ${bm.note}` : ''}` || bm.url;
 
         const actions = document.createElement('div');
         actions.className = 'card-actions';
@@ -1511,6 +2235,7 @@
         card.appendChild(actions);
         card.appendChild(iconCircle);
         card.appendChild(titleEl);
+        card.appendChild(meta);
         grid.appendChild(card);
       });
     }
@@ -1934,66 +2659,370 @@
       renderTimer();
     };
 
-    /* ================= 模块 4：待办清单与便签 ================= */
-    function renderTodos() {
-      const list = document.getElementById('todoList');
-      list.innerHTML = '';
-      if (state.todos.length === 0) {
-        list.innerHTML = `<li style="color:var(--text-secondary);font-size:12.5px;text-align:center;padding:10px 0;">暂无待办事项</li>`;
+    /* ================= 模块 4：每日英语 ================= */
+    const IELTS_WORDS = [
+      ['achieve', 'v.', '实现；达到', 'Small daily steps help you achieve your goals.'],
+      ['adapt', 'v.', '适应；改编', 'It takes time to adapt to a new environment.'],
+      ['allocate', 'v.', '分配；拨出', 'We need to allocate more time to revision.'],
+      ['beneficial', 'adj.', '有益的', 'Regular exercise is beneficial to your health.'],
+      ['challenge', 'n.', '挑战', 'Learning a language can be a rewarding challenge.'],
+      ['contribute', 'v.', '贡献；促成', 'Everyone can contribute to a better community.'],
+      ['decline', 'v./n.', '下降；拒绝', 'The number of people using the service has declined.'],
+      ['diverse', 'adj.', '多样的', 'The city has a diverse and welcoming culture.'],
+      ['emerge', 'v.', '出现；显现', 'New problems may emerge as the project grows.'],
+      ['enhance', 'v.', '提升；增强', 'Good lighting can enhance the atmosphere.'],
+      ['essential', 'adj.', '必要的；极其重要的', 'Clear communication is essential at work.'],
+      ['evaluate', 'v.', '评估；评价', 'Let us evaluate the options before deciding.'],
+      ['impact', 'n./v.', '影响', 'Social media has a major impact on young people.'],
+      ['maintain', 'v.', '维持；保养', 'It is difficult to maintain a healthy work-life balance.'],
+      ['obtain', 'v.', '获得', 'You can obtain more information from the official website.'],
+      ['perspective', 'n.', '观点；视角', 'Try to look at the issue from another perspective.'],
+      ['reliable', 'adj.', '可靠的', 'We need a reliable source of information.'],
+      ['significant', 'adj.', '重要的；显著的', 'The change had a significant effect on costs.'],
+      ['sustainable', 'adj.', '可持续的', 'We should look for sustainable solutions.'],
+      ['trend', 'n.', '趋势', 'Remote work has become a growing trend.'],
+      ['accurate', 'adj.', '准确的', 'Please check that the information is accurate.'],
+      ['consume', 'v.', '消费；消耗', 'People should consume less energy.'],
+      ['efficient', 'adj.', '高效的', 'This method is simple and efficient.'],
+      ['influence', 'n./v.', '影响；影响力', 'Parents strongly influence their children’s habits.'],
+      ['priority', 'n.', '优先事项', 'Getting enough sleep should be a priority.'],
+      ['relevant', 'adj.', '相关的', 'Please include only relevant details in your answer.'],
+      ['resource', 'n.', '资源', 'Time is our most valuable resource.'],
+      ['respond', 'v.', '回应；反应', 'Please respond to the email by Friday.'],
+      ['substantial', 'adj.', '大量的；实质性的', 'The project requires a substantial investment.'],
+      ['transform', 'v.', '改变；转变', 'Technology can transform the way we learn.']
+    ];
+
+    const DAILY_SENTENCES = [
+      ['Could you give me a hand with this?', '你能帮我一下吗？'],
+      ['I’m running a little late, but I’ll be there soon.', '我有点晚了，但马上就到。'],
+      ['Let’s get straight to the point.', '我们直接进入正题吧。'],
+      ['That sounds good to me.', '我觉得这个主意不错。'],
+      ['I’ll keep you posted.', '我会随时告知你最新进展。'],
+      ['It’s not a big deal.', '没什么大不了的。'],
+      ['Please bear with me for a moment.', '请稍等我一下。'],
+      ['The report highlights the need for better public transport.', '这份报告强调了改善公共交通的必要性。'],
+      ['Experts say the new policy could reduce energy consumption.', '专家表示，新政策可能会减少能源消耗。'],
+      ['I appreciate your help, but I can take it from here.', '谢谢你的帮助，接下来我可以自己处理。'],
+      ['What matters most is finding a practical solution.', '最重要的是找到一个切实可行的解决方案。'],
+      ['I’m open to suggestions.', '我愿意听取建议。']
+    ];
+
+      function renderDailyEnglish() {
+      const now = new Date();
+      const dayNumber = Math.floor(new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 86400000);
+      const start = (dayNumber * 10) % IELTS_WORDS.length;
+      const words = Array.from({ length: 10 }, (_, i) => IELTS_WORDS[(start + i) % IELTS_WORDS.length]);
+      document.getElementById('dailyEnglishDate').textContent = `${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日`;
+      document.getElementById('dailyWords').innerHTML = words.map(([word, pos, meaning, example]) => `
+        <div class="daily-word"><div class="daily-word-main"><strong>${word}</strong><button class="word-speak-btn" type="button" data-speak-word="${word}" aria-label="播放 ${word} 的标准美语读音" title="播放美式发音"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.2-3.88v7.76A4.5 4.5 0 0 0 16.5 12zm0-8.5v2.07A7 7 0 0 1 20.5 12a7 7 0 0 1-4 6.43v2.07A9 9 0 0 0 22.5 12a9 9 0 0 0-6-8.5z"/></svg></button><em>${pos}</em></div><div class="daily-word-meaning">${meaning}</div><div class="daily-word-example">${example}</div></div>
+      `).join('');
+      const [en, zh] = DAILY_SENTENCES[dayNumber % DAILY_SENTENCES.length];
+      document.getElementById('dailySentence').innerHTML = `<div class="daily-sentence-label">今日实用句</div><div class="daily-sentence-en">${en}</div><div class="daily-sentence-zh">${zh}</div>`;
+    }
+    function speakAmericanEnglish(word, button) {
+      if (!('speechSynthesis' in window)) {
+        showToast('当前浏览器不支持语音播放');
         return;
       }
-      state.todos.forEach(todo => {
-        const li = document.createElement('li');
-        li.className = `todo-item ${todo.done ? 'done' : ''}`;
+      window.speechSynthesis.cancel();
+      document.querySelectorAll('.word-speak-btn.speaking').forEach(btn => btn.classList.remove('speaking'));
+      const utterance = new SpeechSynthesisUtterance(word);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.82;
+      utterance.pitch = 1;
+      const voices = window.speechSynthesis.getVoices();
+      const americanVoice = voices.find(voice => voice.lang.toLowerCase() === 'en-us')
+        || voices.find(voice => voice.lang.toLowerCase().startsWith('en-us'));
+      if (americanVoice) utterance.voice = americanVoice;
+      button.classList.add('speaking');
+      utterance.onend = utterance.onerror = () => button.classList.remove('speaking');
+      window.speechSynthesis.speak(utterance);
+    }
+    document.getElementById('dailyWords').addEventListener('click', e => {
+      const button = e.target.closest('[data-speak-word]');
+      if (button) speakAmericanEnglish(button.dataset.speakWord, button);
+    });
+    renderDailyEnglish();
 
-        const left = document.createElement('label');
-        left.className = 'todo-left';
-        const cb = document.createElement('input');
-        cb.type = 'checkbox';
-        cb.checked = todo.done;
-        cb.onchange = () => { todo.done = cb.checked; saveState(); renderTodos(); };
-        const span = document.createElement('span');
-        span.className = 'todo-text';
-        span.textContent = todo.text;
-        left.appendChild(cb);
-        left.appendChild(span);
+    /* 每日艺术：公开馆藏，按本地日期轮换；图片均来自大都会艺术博物馆。 */
+    const DAILY_ARTWORKS = [
+      { id:436535, title:'有柏树的麦田', artist:'文森特·梵高', year:'1889', image:'DP-42549-001.jpg', artistNote:'荷兰后印象派画家，以富有表现力的色彩和笔触著称。', note:'麦田、柏树与流动的云层形成呼应。观察天空的旋转笔触与麦田的金黄色如何共同构成画面的节奏。' },
+      { id:436532, title:'戴草帽的自画像', artist:'文森特·梵高', year:'1887', image:'DT1502_cropped2.jpg', artistNote:'梵高在巴黎时期吸收了印象派与新印象派的色彩经验。', note:'短促的笔触和明亮的配色让面部与背景产生振动感；自画像也是艺术家探索绘画语言的重要方式。' },
+      { id:436121, title:'坐在花瓶旁的女子', artist:'埃德加·德加', year:'1865', image:'DP-25460-001.jpg', artistNote:'法国艺术家，与印象派关系密切，尤其关注人物姿态和独特构图。', note:'巨大的花束占据画面中心，人物却被安排在边缘。非对称的布局使静物与肖像之间产生有趣的张力。' },
+      { id:435882, title:'苹果与报春花盆栽静物', artist:'保罗·塞尚', year:'约1890', image:'DT47.jpg', artistNote:'法国后印象派画家，重视用色彩和形体建立画面的结构。', note:'苹果、盆栽与桌布构成稳定又略带倾斜的空间。可以留意物体轮廓与桌面透视之间并不完全写实的关系。' },
+      { id:437853, title:'威尼斯：从安康圣母教堂门廊望去', artist:'约瑟夫·马洛德·威廉·透纳', year:'约1835', image:'DP169568.jpg', artistNote:'英国浪漫主义画家，以对光线、大气和水面变化的描绘闻名。', note:'建筑在柔和的光线中逐渐消融，水面反射让天空与城市连为一体。画面强调的是光与空气的感受。' },
+      { id:437998, title:'橄榄树', artist:'文森特·梵高', year:'1889', image:'DT1946.jpg', artistNote:'梵高在圣雷米时期多次描绘橄榄园，将自然景物转化为富有情绪的线条。', note:'扭曲的树干和起伏的地面充满动势。尝试沿着笔触的方向观看，会发现整片树林像在呼吸。' }
+    ];
+    let dailyArtDate = '';
+    function renderDailyArt() {
+      const now = new Date();
+      const dateKey = `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}`;
+      if (dateKey === dailyArtDate) return;
+      dailyArtDate = dateKey;
+      const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+      const art = DAILY_ARTWORKS[day % DAILY_ARTWORKS.length];
+      document.getElementById('dailyArtContent').innerHTML = `
+        <div class="daily-art-date">${escapeHtml(now.toLocaleDateString('zh-CN'))} · 每日一作</div>
+        <img class="daily-art-image" src="https://images.metmuseum.org/CRDImages/ep/web-large/${art.image}" alt="${escapeHtml(art.artist + '《' + art.title + '》')}" loading="lazy" />
+        <h3 class="daily-art-title">${escapeHtml(art.title)}</h3>
+        <div>${escapeHtml(art.artist)} · ${escapeHtml(art.year)}</div>
+        <p class="daily-art-description"><strong>艺术家</strong><br>${escapeHtml(art.artistNote)}</p>
+        <p class="daily-art-description"><strong>作品赏析</strong><br>${escapeHtml(art.note)}</p>
+        <div class="daily-art-credit">图片：The Metropolitan Museum of Art · 公共领域<br>中文赏析为本站编写 · <a href="https://www.metmuseum.org/art/collection/search/${art.id}" target="_blank" rel="noopener">查看馆藏原页 ↗</a></div>`;
+      const image = document.querySelector('.daily-art-image');
+      image.onerror = () => { image.hidden = true; image.insertAdjacentHTML('afterend', '<p class="daily-art-credit">图片暂时无法加载，请通过下方馆藏链接欣赏原作。</p>'); };
+    }
+    renderDailyArt();
+    setInterval(renderDailyArt, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) renderDailyArt(); });
 
-        const del = document.createElement('button');
-        del.className = 'todo-del';
-        del.textContent = '✕';
-        del.onclick = () => { state.todos = state.todos.filter(t => t.id !== todo.id); saveState(); renderTodos(); };
+    /* ================= 模块 5：当地天气与空气质量 ================= */
+    let weatherCoordinates = null;
+    const WEATHER_LOCATION_KEY = 'dashboard_weather_location_v1';
+    let weatherRequestId = 0;
+    let weatherLocationId = 0;
+    async function fetchWeatherJson(url) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
+      try {
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) throw new Error(`服务返回 HTTP ${response.status}`);
+        const data = await response.json();
+        if (data.error) throw new Error(data.reason || '服务返回异常');
+        return data;
+      } catch (error) {
+        if (error.name === 'AbortError') throw new Error('请求超时，请检查网络后重试');
+        if (error instanceof TypeError) throw new Error('无法连接数据服务，请检查网络、代理或拦截插件');
+        throw error;
+      } finally { clearTimeout(timeout); }
+    }
+    const weatherCodeText = code => ({0:['☀️','晴'],1:['🌤️','基本晴朗'],2:['⛅','局部多云'],3:['☁️','阴天'],45:['🌫️','雾'],48:['🌫️','雾凇'],51:['🌦️','小雨'],53:['🌦️','中雨'],55:['🌧️','较强小雨'],61:['🌦️','小雨'],63:['🌧️','中雨'],65:['🌧️','大雨'],71:['🌨️','小雪'],73:['🌨️','中雪'],75:['❄️','大雪'],80:['🌦️','阵雨'],81:['🌧️','阵雨'],82:['⛈️','强阵雨'],95:['⛈️','雷雨'],96:['⛈️','雷雨伴冰雹'],99:['⛈️','强雷雨']}[code] || ['🌡️','天气未知']);
+    function pm25UsAqi(pm) {
+      const n = Math.floor(Number(pm) * 10) / 10;
+      if (pm == null || !Number.isFinite(n) || n < 0) return { aqi: '--', label: '暂无数据', className: 'moderate' };
+      const bands = [[0,9,0,50,'优','good'],[9.1,35.4,51,100,'良','moderate'],[35.5,55.4,101,150,'对敏感人群不健康','unhealthy'],[55.5,125.4,151,200,'不健康','bad'],[125.5,225.4,201,300,'非常不健康','hazardous'],[225.5,325.4,301,500,'危险','hazardous']];
+      const b = bands.find(x => n >= x[0] && n <= x[1]) || bands[bands.length - 1];
+      return { aqi: Math.min(500, Math.round((b[3]-b[2])/(b[1]-b[0])*(n-b[0])+b[2])), label: b[4], className: b[5] };
+    }
+    async function loadWeather(coords = weatherCoordinates) {
+      if (!coords) return requestWeatherLocation();
+      weatherCoordinates = coords;
+      try { localStorage.setItem(WEATHER_LOCATION_KEY, JSON.stringify(coords)); } catch {}
+      const requestId = ++weatherRequestId;
+      const location = coords.name || `当前位置（${coords.latitude.toFixed(2)}, ${coords.longitude.toFixed(2)}）`;
+      document.getElementById('weatherLocation').textContent = location;
+      const currentEl = document.getElementById('weatherCurrent');
+      const aqiEl = document.getElementById('weatherAqi');
+      currentEl.textContent = '正在加载天气…';
+      aqiEl.className = 'weather-aqi moderate';
+      aqiEl.textContent = '正在加载空气质量…';
+      document.getElementById('weatherForecast').innerHTML = '';
+      const baseQuery = `latitude=${coords.latitude}&longitude=${coords.longitude}&timezone=auto`;
+      await Promise.allSettled([
+        (async () => {
+          try {
+            const weather = await fetchWeatherJson(`https://api.open-meteo.com/v1/forecast?${baseQuery}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=4`);
+            if (requestId !== weatherRequestId) return;
+            const current = weather.current;
+            if (current?.temperature_2m == null) throw new Error('天气服务暂无当前温度数据');
+            const [icon, desc] = weatherCodeText(current.weather_code);
+            const number = value => value == null ? '--' : Math.round(value);
+            currentEl.innerHTML = `<span class="weather-icon">${icon}</span><div><div class="weather-temp">${number(current.temperature_2m)}°C</div><div class="weather-desc">${desc} · 体感 ${number(current.apparent_temperature)}°C · 风速 ${number(current.wind_speed_10m)} km/h</div></div>`;
+            document.getElementById('weatherForecast').innerHTML = (weather.daily?.time || []).map((date, i) => `<div class="weather-day"><div>${i === 0 ? '今天' : escapeHtml(date.slice(5))}</div><div>${weatherCodeText(weather.daily.weather_code[i])[0]}</div><div class="weather-day-temp">${number(weather.daily.temperature_2m_max[i])}° / ${number(weather.daily.temperature_2m_min[i])}°</div></div>`).join('');
+          } catch (error) {
+            if (requestId === weatherRequestId) currentEl.textContent = `天气加载失败：${error.message}`;
+          }
+        })(),
+        (async () => {
+          try {
+            const air = await fetchWeatherJson(`https://air-quality-api.open-meteo.com/v1/air-quality?${baseQuery}&current=pm2_5`);
+            if (requestId !== weatherRequestId) return;
+            const pm = air.current?.pm2_5;
+            if (pm == null || !Number.isFinite(Number(pm))) throw new Error('该位置暂无 PM2.5 数据');
+            const aq = pm25UsAqi(pm);
+            aqiEl.className = `weather-aqi ${aq.className}`;
+            aqiEl.innerHTML = `<div class="weather-aqi-title"><span>PM2.5 · 美国标准 AQI</span><strong>${aq.aqi}</strong></div><div class="weather-aqi-note">PM2.5 ${Number(pm).toFixed(1)} μg/m³ · ${aq.label}<br>基于当前模型浓度估算，并非官方监测站实时 AQI</div>`;
+          } catch (error) {
+            if (requestId === weatherRequestId) aqiEl.textContent = `空气质量加载失败：${error.message}`;
+          }
+        })()
+      ]);
+    }
+    function requestWeatherLocation() {
+      const locationId = ++weatherLocationId;
+      const status = document.getElementById('weatherLocation');
+      const fail = message => {
+        status.textContent = message + '；可在下方手动选择城市。';
+        if (!weatherCoordinates) {
+          document.getElementById('weatherCurrent').textContent = '选择位置后显示天气';
+          document.getElementById('weatherAqi').textContent = '选择位置后显示空气质量';
+        }
+      };
+      if (!window.isSecureContext) { fail('当前页面不是安全环境，定位需要 HTTPS 或 localhost'); return; }
+      if (!navigator.geolocation) { fail('浏览器不支持定位'); return; }
+      status.textContent = '正在定位，请允许浏览器访问位置…';
+      navigator.geolocation.getCurrentPosition(pos => {
+        if (locationId === weatherLocationId) loadWeather({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
+      }, error => {
+        if (locationId !== weatherLocationId) return;
+        fail(({ 1:'定位权限被拒绝，请在地址栏网站设置中允许位置访问（也请检查系统定位权限）', 2:'系统定位服务无法获取位置，请检查系统定位设置或手动选择城市', 3:'定位超时，请重试或手动选择城市' })[error.code] || '定位失败');
+      }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 0 });
+    }
+    const cityForm = document.createElement('form');
+    cityForm.className = 'weather-city-form';
+    cityForm.innerHTML = '<input aria-label="城市名称" placeholder="输入城市，如 北京 / Beijing" required maxlength="80"><button type="submit">搜索城市</button><select aria-label="选择城市搜索结果" hidden></select><div class="weather-desc" role="status"></div>';
+    document.querySelector('[data-widget-id="localWeather"] .widget-body').appendChild(cityForm);
+    const cityResults = cityForm.querySelector('select');
+    const cityStatus = cityForm.querySelector('[role="status"]');
+    let citySearchId = 0;
+    cityForm.onsubmit = async event => {
+      event.preventDefault();
+      const name = cityForm.querySelector('input').value.trim();
+      if (!name) return;
+      const searchId = ++citySearchId;
+      cityStatus.textContent = '正在搜索城市…';
+      cityResults.hidden = true;
+      try {
+        const data = await fetchWeatherJson(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=8&language=zh&format=json`);
+        if (searchId !== citySearchId) return;
+        cityResults.replaceChildren(new Option('请选择城市', ''));
+        (data.results || []).forEach(city => {
+          const label = [city.name, city.admin1, city.country].filter(Boolean).join(' · ');
+          cityResults.add(new Option(label, JSON.stringify({ latitude: city.latitude, longitude: city.longitude, name: label })));
+        });
+        cityResults.hidden = !data.results?.length;
+        cityStatus.textContent = data.results?.length ? '请选择匹配的位置' : '未找到城市，可尝试英文或拼音名称';
+      } catch (error) { if (searchId === citySearchId) cityStatus.textContent = `城市搜索失败：${error.message}`; }
+    };
+    cityResults.onchange = () => {
+      if (!cityResults.value) return;
+      ++weatherLocationId;
+      cityStatus.textContent = '已选择城市，下次打开将自动使用';
+      loadWeather(JSON.parse(cityResults.value));
+    };
+    document.getElementById('btnWeatherRefresh').onclick = () => loadWeather();
+    document.getElementById('btnWeatherLocate').onclick = requestWeatherLocation;
+    try {
+      const saved = JSON.parse(localStorage.getItem(WEATHER_LOCATION_KEY));
+      if (saved && Number.isFinite(saved.latitude) && Math.abs(saved.latitude) <= 90 && Number.isFinite(saved.longitude) && Math.abs(saved.longitude) <= 180) weatherCoordinates = saved;
+    } catch {}
+    if (weatherCoordinates) loadWeather();
+    else requestWeatherLocation();
 
-        li.appendChild(left);
-        li.appendChild(del);
-        list.appendChild(li);
+    /* ================= 模块 4：待办清单与便签 ================= */
+    function ensureNotes() {
+      if (!Array.isArray(state.notes) || !state.notes.length) {
+        state.notes = [
+          { id: 'n' + Date.now(), type: 'todo', title: 'To Do Lists', items: state.todos || [] },
+          { id: 'n' + (Date.now() + 1), type: 'lined', title: '随手记录', content: state.memo || '' }
+        ];
+      }
+      state.notes.forEach(note => {
+        note.id ||= 'n' + Date.now() + Math.random().toString(36).slice(2, 5);
+        note.type ||= 'lined';
+        note.title ||= note.type === 'todo' ? 'To Do Lists' : '随手记录';
+        if (note.type === 'todo' && !Array.isArray(note.items)) note.items = [];
+        if (note.type !== 'todo' && typeof note.content !== 'string') note.content = '';
       });
     }
 
-    function addTodoItem() {
-      const input = document.getElementById('todoInput');
-      const text = input.value.trim();
-      if (!text) return;
-      state.todos.unshift({ id: 't' + Date.now(), text, done: false });
-      input.value = '';
-      saveState();
-      renderTodos();
+    function renderNotes() {
+      ensureNotes();
+      const board = document.getElementById('notesBoard');
+      clearNoteDragState();
+      board.innerHTML = '';
+      state.notes.forEach(note => {
+        const paper = document.createElement('article');
+        paper.className = `note-paper note-${note.type}`;
+        paper.draggable = true;
+        paper.dataset.noteId = note.id;
+        paper.addEventListener('dragstart', e => {
+          draggedNoteId = note.id;
+          paper.classList.add('note-dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', note.id);
+        });
+        paper.addEventListener('dragend', () => {
+          clearNoteDragState();
+        });
+        paper.addEventListener('dragover', e => {
+          e.preventDefault();
+          if (draggedNoteId && draggedNoteId !== note.id) paper.classList.add('note-drag-over');
+          e.dataTransfer.dropEffect = 'move';
+        });
+        paper.addEventListener('dragleave', () => paper.classList.remove('note-drag-over'));
+        paper.addEventListener('drop', e => {
+          e.preventDefault();
+          const sourceId = draggedNoteId || e.dataTransfer.getData('text/plain');
+          if (!sourceId || sourceId === note.id) return;
+          const from = state.notes.findIndex(n => n.id === sourceId);
+          const to = state.notes.findIndex(n => n.id === note.id);
+          if (from < 0 || to < 0) return;
+          const [moved] = state.notes.splice(from, 1);
+          state.notes.splice(to, 0, moved);
+          saveState();
+          renderNotes();
+        });
+        const heading = document.createElement('div');
+        heading.className = 'note-heading';
+        const title = document.createElement('input');
+        title.value = note.title;
+        title.onchange = () => { note.title = title.value.trim() || '未命名便签'; saveState(); };
+        const del = document.createElement('button');
+        del.className = 'note-delete'; del.textContent = '×'; del.title = '删除便签';
+        del.onclick = () => { if (state.notes.length === 1 || confirm('确定删除这张便签吗？')) { state.notes = state.notes.filter(n => n.id !== note.id); saveState(); renderNotes(); } };
+        heading.append(title, del); paper.appendChild(heading);
+
+        if (note.type === 'todo') {
+          const items = document.createElement('ul'); items.className = 'note-items';
+          (note.items || []).forEach(item => {
+            const row = document.createElement('li'); row.className = `note-item ${item.done ? 'done' : ''}`;
+            const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = item.done;
+            cb.onchange = () => { item.done = cb.checked; saveState(); renderNotes(); };
+            const text = document.createElement('span'); text.textContent = item.text;
+            row.append(cb, text); items.appendChild(row);
+          });
+          const add = document.createElement('div'); add.className = 'note-add-row';
+          const input = document.createElement('input'); input.placeholder = '添加待办...';
+          const button = document.createElement('button'); button.textContent = '+'; button.title = '添加待办';
+          const addItem = () => { const text = input.value.trim(); if (!text) return; note.items.unshift({ id: 'i' + Date.now(), text, done: false }); input.value = ''; saveState(); renderNotes(); };
+          button.onclick = addItem; input.onkeydown = e => { if (e.key === 'Enter') addItem(); };
+          add.append(input, button); paper.append(items, add);
+        } else {
+          const area = document.createElement('textarea'); area.className = 'note-textarea'; area.placeholder = '在这里记录临时想法、灵感或剪贴内容...'; area.value = note.content || '';
+          area.oninput = () => { note.content = area.value; saveState(); };
+          paper.appendChild(area);
+        }
+        board.appendChild(paper);
+      });
     }
 
-    document.getElementById('btnAddTodo').onclick = addTodoItem;
-    document.getElementById('todoInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') addTodoItem();
-    });
+    function clearNoteDragState() {
+      draggedNoteId = null;
+      document.querySelectorAll('.note-dragging, .note-drag-over').forEach(el => {
+        el.classList.remove('note-dragging', 'note-drag-over');
+      });
+    }
 
-    const memoArea = document.getElementById('memoArea');
-    memoArea.value = state.memo || '';
-    memoArea.addEventListener('input', () => {
-      state.memo = memoArea.value;
-      saveState();
-      const status = document.getElementById('memoStatus');
-      status.textContent = '保存中...';
-      clearTimeout(memoArea._timer);
-      memoArea._timer = setTimeout(() => { status.textContent = '已保存'; }, 400);
-    });
+    // 拖到便签板以外或浏览器未触发单个元素 dragend 时，也要清除半透明状态。
+    document.addEventListener('dragend', clearNoteDragState);
+    document.addEventListener('drop', clearNoteDragState);
+
+    document.getElementById('btnAddNote').onclick = () => {
+      const type = document.getElementById('newNoteType').value;
+      const title = document.getElementById('newNoteTitle').value.trim() || (type === 'todo' ? 'To Do Lists' : '随手记录');
+      state.notes.push({ id: 'n' + Date.now(), type, title, items: type === 'todo' ? [] : undefined, content: type === 'todo' ? undefined : '' });
+      document.getElementById('newNoteTitle').value = '';
+      saveState(); renderNotes();
+    };
+
+    function renderTodos() {
+      renderNotes();
+    }
+
+    ensureNotes();
+    renderNotes();
 
     /* ================= 搜索、弹窗与导入导出 ================= */
     const searchInput = document.getElementById('searchInput');
@@ -2020,6 +3049,9 @@
       searchInput.focus();
     };
 
+    document.getElementById('bookmarkFilter').onchange = event => { bookmarkFilter = event.target.value; renderBookmarksView(); };
+    document.getElementById('bookmarkViewMode').onchange = event => { bookmarkViewMode = event.target.value; renderBookmarksView(); };
+
     const bookmarkModal = document.getElementById('bookmarkModal');
     function openBookmarkModal(bm = null) {
       const select = document.getElementById('bmCategory');
@@ -2030,6 +3062,9 @@
         document.getElementById('bmUrl').value = bm.url;
         document.getElementById('bmTitle').value = bm.title;
         document.getElementById('bmIcon').value = bm.icon || '';
+        document.getElementById('bmTags').value = (bm.tags || []).join(', ');
+        document.getElementById('bmNote').value = bm.note || '';
+        document.getElementById('bmFavorite').checked = Boolean(bm.favorite);
         select.value = state.categories.includes(bm.category) ? bm.category : state.categories[0];
       } else {
         document.getElementById('bookmarkModalTitle').textContent = '添加书签';
@@ -2037,6 +3072,9 @@
         document.getElementById('bmUrl').value = '';
         document.getElementById('bmTitle').value = '';
         document.getElementById('bmIcon').value = '';
+        document.getElementById('bmTags').value = '';
+        document.getElementById('bmNote').value = '';
+        document.getElementById('bmFavorite').checked = false;
         if (activeCategory !== 'ALL' && state.categories.includes(activeCategory)) select.value = activeCategory;
       }
       bookmarkModal.classList.add('open');
@@ -2051,16 +3089,19 @@
       let title = document.getElementById('bmTitle').value.trim();
       const category = document.getElementById('bmCategory').value || state.categories[0] || '常用';
       const icon = document.getElementById('bmIcon').value.trim();
+      const tags = document.getElementById('bmTags').value.split(',').map(tag => tag.trim()).filter(Boolean);
+      const note = document.getElementById('bmNote').value.trim();
+      const favorite = document.getElementById('bmFavorite').checked;
       if (!url) return alert('请输入有效的网址');
       if (!title) {
         try { title = new URL(url).hostname.replace(/^www\./, ''); } catch { title = url; }
       }
       if (id) {
         const target = state.bookmarks.find(b => b.id === id);
-        if (target) Object.assign(target, { url, title, category, icon });
+        if (target) Object.assign(target, { url, title, category, icon, tags, note, favorite });
         showToast('书签已更新');
       } else {
-        state.bookmarks.unshift({ id: Date.now().toString() + Math.random().toString(36).slice(2, 6), url, title, category, icon });
+        state.bookmarks.unshift({ id: Date.now().toString() + Math.random().toString(36).slice(2, 6), url, title, category, icon, tags, note, favorite, lastVisitedAt: 0, visitCount: 0 });
         showToast('已添加书签');
       }
       saveState();
@@ -2138,6 +3179,7 @@
     const widgetModal = document.getElementById('widgetModal');
     function renderWidgetManageList() {
       document.getElementById('gridColsSelect').value = String(state.layout.cols);
+      document.getElementById('layoutPresetSelect').value = state.layout.preset || 'custom';
       const list = document.getElementById('widgetManageList');
       list.innerHTML = '';
       state.layout.order.forEach(id => {
@@ -2166,14 +3208,57 @@
 
     document.getElementById('btnCustomizeWidgets').onclick = () => { renderWidgetManageList(); widgetModal.classList.add('open'); };
     document.getElementById('btnCloseWidgetModal').onclick = () => widgetModal.classList.remove('open');
+    document.getElementById('btnToggleLayoutLock').onclick = () => {
+      state.layout.locked = !state.layout.locked;
+      saveLayoutState();
+      applyLayout();
+      renderWidgetManageList();
+    };
+    const LAYOUT_PRESETS = {
+      workspace: { cols: 3, widths: { bookmarks: 6, pureRefCanvas: 6, clockTimer: 2, localWeather: 2, dailyEnglish: 2, todoMemo: 2, mapCrunch: 4 } },
+      inspiration: { cols: 3, widths: { bookmarks: 2, pureRefCanvas: 6, clockTimer: 2, localWeather: 2, dailyEnglish: 2, todoMemo: 2, mapCrunch: 4 } },
+      study: { cols: 3, widths: { bookmarks: 6, pureRefCanvas: 4, clockTimer: 2, localWeather: 2, dailyEnglish: 4, todoMemo: 4, mapCrunch: 2 } },
+      minimal: { cols: 3, widths: { bookmarks: 6, pureRefCanvas: 6, clockTimer: 2, localWeather: 2, dailyEnglish: 2, todoMemo: 2, mapCrunch: 2 } }
+    };
+    document.getElementById('layoutPresetSelect').onchange = event => {
+      const preset = event.target.value;
+      if (preset === 'custom') { state.layout.preset = 'custom'; saveLayoutState(); return; }
+      const config = LAYOUT_PRESETS[preset];
+      state.layout.cols = config.cols;
+      state.layout.widths = { ...state.layout.widths, ...config.widths };
+      state.layout.spanFull = Object.keys(config.widths).filter(id => config.widths[id] === 6);
+      state.layout.preset = preset;
+      saveLayoutState();
+      applyLayout();
+      renderWidgetManageList();
+    };
     document.getElementById('gridColsSelect').onchange = (e) => {
       state.layout.cols = Number(e.target.value) === 3 ? 3 : 2;
-      saveState();
+      saveLayoutState();
       applyLayout();
     };
+    document.getElementById('btnSaveDefaultLayout').onclick = () => {
+      try {
+        state.layout.layoutVersion = 2;
+        const layoutJson = JSON.stringify(state.layout);
+        localStorage.setItem(DEFAULT_LAYOUT_STORAGE_KEY, layoutJson);
+        localStorage.setItem(LAYOUT_STORAGE_KEY, layoutJson);
+        if (localStorage.getItem(DEFAULT_LAYOUT_STORAGE_KEY) !== layoutJson || localStorage.getItem(LAYOUT_STORAGE_KEY) !== layoutJson) throw new Error('布局写入校验失败');
+        showToast('已将当前顺序、宽度、显示及折叠状态设为默认布局');
+      } catch {
+        showToast('默认布局保存失败，请检查浏览器存储空间或权限');
+      }
+    };
     document.getElementById('btnResetLayout').onclick = () => {
-      state.layout = structuredClone(DEFAULT_STATE.layout);
-      saveState();
+      let defaultLayout = structuredClone(DEFAULT_STATE.layout);
+      try {
+        const saved = JSON.parse(localStorage.getItem(DEFAULT_LAYOUT_STORAGE_KEY));
+        if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+          defaultLayout = mergeWithDefault({ layout: saved }).layout;
+        }
+      } catch {}
+      state.layout = defaultLayout;
+      saveLayoutState();
       applyLayout();
       renderWidgetManageList();
       showToast('已恢复默认模块布局');
@@ -2264,7 +3349,7 @@
           renderBookmarksView();
           renderRefCanvas();
           renderTodos();
-          memoArea.value = state.memo || '';
+          renderNotes();
           showToast('备份已成功恢复');
         } catch {
           alert('备份文件格式无效');
