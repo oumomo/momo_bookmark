@@ -1179,8 +1179,18 @@
     .note-delete:hover { opacity: 1; }
     .note-items { list-style: none; display: flex; flex-direction: column; gap: 8px; }
     .note-item { display: flex; align-items: flex-start; gap: 7px; font-size: 12.5px; line-height: 1.45; }
-    .note-item input { accent-color: var(--note-accent); margin-top: 3px; }
-    .note-item.done span { text-decoration: line-through; opacity: 0.55; }
+    .note-item input[type="checkbox"] { accent-color: var(--note-accent); margin-top: 3px; flex-shrink:0; }
+    .note-item-text { flex:1; min-width:0; width:0; border:0; border-bottom:1px solid transparent; border-radius:0; padding:0 2px; background:transparent; color:inherit; font:inherit; line-height:inherit; resize:none; overflow:hidden; }
+    .note-item-text:focus { outline:none; border-bottom-color:var(--note-accent); }
+    .note-item.done .note-item-text { text-decoration:line-through; opacity:0.55; }
+    .note-item-delete { display:flex; align-items:center; justify-content:center; flex-shrink:0; width:24px; height:24px; border:0; padding:4px; border-radius:4px; background:transparent; color:inherit; opacity:0; visibility:hidden; pointer-events:none; cursor:pointer; }
+    .note-item-delete svg { width:14px; height:14px; }
+    .note-item:has(.note-item-text:focus) .note-item-delete,
+    .note-item-delete:focus { opacity:0.65; visibility:visible; pointer-events:auto; }
+    @media (hover:hover) {
+      .note-item:hover .note-item-delete { opacity:0.65; visibility:visible; pointer-events:auto; }
+    }
+    .note-item-delete:hover, .note-item-delete:focus-visible { opacity:1; }
     .note-add-row { display: flex; gap: 6px; margin-top: 14px; }
     .note-add-row input { min-width: 0; flex: 1; border: 0; border-bottom: 1px solid var(--note-accent); background: transparent; color: inherit; padding: 5px 2px; outline: none; }
     .note-add-row button { border: 0; border-radius: 50%; width: 24px; height: 24px; background: var(--note-accent); color: #fff; cursor: pointer; }
@@ -2939,6 +2949,8 @@
         paper.draggable = true;
         paper.dataset.noteId = note.id;
         paper.addEventListener('dragstart', e => {
+          if (e.target.closest('input, textarea, button')) { e.preventDefault(); return; }
+          e.stopPropagation();
           draggedNoteId = note.id;
           paper.classList.add('note-dragging');
           e.dataTransfer.effectAllowed = 'move';
@@ -2980,9 +2992,27 @@
           (note.items || []).forEach(item => {
             const row = document.createElement('li'); row.className = `note-item ${item.done ? 'done' : ''}`;
             const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = item.done;
-            cb.onchange = () => { item.done = cb.checked; saveState(); renderNotes(); };
-            const text = document.createElement('span'); text.textContent = item.text;
-            row.append(cb, text); items.appendChild(row);
+            cb.setAttribute('aria-label', '标记待办完成');
+            cb.onchange = () => { item.done = cb.checked; row.classList.toggle('done', item.done); saveState(); };
+            const text = document.createElement('textarea');
+            text.className = 'note-item-text'; text.rows = 1; text.value = item.text;
+            text.setAttribute('aria-label', '编辑待办内容');
+            const resizeText = () => { text.style.height = 'auto'; text.style.height = `${text.scrollHeight}px`; scheduleMasonryRows(); };
+            text.oninput = () => { item.text = text.value; saveState(); resizeText(); };
+            text.onblur = () => {
+              if (!text.value.trim()) { text.value = item.text = '未命名待办'; saveState(); resizeText(); }
+            };
+            const remove = document.createElement('button');
+            remove.type = 'button'; remove.className = 'note-item-delete';
+            remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></svg>';
+            remove.title = '删除这条待办'; remove.setAttribute('aria-label', '删除这条待办');
+            remove.onclick = () => { note.items = note.items.filter(entry => entry !== item); saveState(); renderNotes(); };
+            [cb, text, remove].forEach(control => {
+              control.addEventListener('pointerdown', event => event.stopPropagation());
+              control.addEventListener('mousedown', event => event.stopPropagation());
+            });
+            row.append(cb, text, remove); items.appendChild(row);
+            requestAnimationFrame(resizeText);
           });
           const add = document.createElement('div'); add.className = 'note-add-row';
           const input = document.createElement('input'); input.placeholder = '添加待办...';
