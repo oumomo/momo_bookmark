@@ -264,7 +264,7 @@
     .daily-word-meaning { font-size: 12px; margin-top: 3px; }
     .daily-word-example { color: var(--text-secondary); font-size: 11px; line-height: 1.45; margin-top: 3px; }
     .daily-sentence { margin-top: 16px; padding: 13px 15px; border-radius: 9px; background: rgba(169, 153, 209, 0.12); border: 1px solid rgba(169, 153, 209, 0.35); color: var(--text); }
-    .daily-sentence-label { color: #765aa9; font-size: 11px; font-weight: 700; margin-bottom: 5px; }
+    .daily-sentence-label { display:flex; align-items:center; gap:6px; color: #765aa9; font-size: 11px; font-weight: 700; margin-bottom: 5px; }
     .daily-sentence-en { font-size: 14px; font-weight: 600; line-height: 1.5; }
     .daily-sentence-zh { font-size: 12px; margin-top: 5px; }
     @media (max-width: 600px) { .daily-words { grid-template-columns: 1fr; } }
@@ -2729,7 +2729,7 @@
         <div class="daily-word"><div class="daily-word-main"><strong>${word}</strong><button class="word-speak-btn" type="button" data-speak-word="${word}" aria-label="播放 ${word} 的标准美语读音" title="播放美式发音"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.2-3.88v7.76A4.5 4.5 0 0 0 16.5 12zm0-8.5v2.07A7 7 0 0 1 20.5 12a7 7 0 0 1-4 6.43v2.07A9 9 0 0 0 22.5 12a9 9 0 0 0-6-8.5z"/></svg></button><em>${pos}</em></div><div class="daily-word-meaning">${meaning}</div><div class="daily-word-example">${example}</div></div>
       `).join('');
       const [en, zh] = DAILY_SENTENCES[dayNumber % DAILY_SENTENCES.length];
-      document.getElementById('dailySentence').innerHTML = `<div class="daily-sentence-label">今日实用句</div><div class="daily-sentence-en">${en}</div><div class="daily-sentence-zh">${zh}</div>`;
+      document.getElementById('dailySentence').innerHTML = `<div class="daily-sentence-label">今日实用句<button class="word-speak-btn" type="button" data-speak-sentence="${escapeHtml(en)}" aria-label="朗读今日实用句（美式英语）" title="朗读今日实用句"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.2-3.88v7.76A4.5 4.5 0 0 0 16.5 12zm0-8.5v2.07A7 7 0 0 1 20.5 12a7 7 0 0 1-4 6.43v2.07A9 9 0 0 0 22.5 12a9 9 0 0 0-6-8.5z"/></svg></button></div><div class="daily-sentence-en">${escapeHtml(en)}</div><div class="daily-sentence-zh">${escapeHtml(zh)}</div>`;
     }
     function speakAmericanEnglish(word, button) {
       if (!('speechSynthesis' in window)) {
@@ -2753,6 +2753,10 @@
     document.getElementById('dailyWords').addEventListener('click', e => {
       const button = e.target.closest('[data-speak-word]');
       if (button) speakAmericanEnglish(button.dataset.speakWord, button);
+    });
+    document.getElementById('dailySentence').addEventListener('click', e => {
+      const button = e.target.closest('[data-speak-sentence]');
+      if (button) speakAmericanEnglish(button.dataset.speakSentence, button);
     });
     renderDailyEnglish();
 
