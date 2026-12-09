@@ -36,7 +36,13 @@
 .calendar-dialog-actions .calendar-delete { margin-right:auto; color:var(--danger); }
 .calendar-error { color:var(--danger); font-size:12px; }
 .calendar-grid-tools { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:10px; color:var(--text-secondary); font-size:12px; }
-.calendar-swatches { display:flex; gap:6px; }
+.calendar-swatches { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.calendar-free-color { position:relative; display:flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:5px; background:conic-gradient(#edb4b4,#f2dfa0,#b8d8aa,#bad6ed,#d0baec,#edb4b4); color:#202124; font-size:18px; cursor:pointer; }
+.calendar-free-color:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+.calendar-dialog .calendar-panel-picker { height:70px; padding:3px; cursor:pointer; }
+.calendar-color-status { min-height:18px; color:var(--text-secondary); font-size:12px; }
+.calendar-custom-colors { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:6px; }
+.calendar-custom-slot { display:inline-flex; align-items:center; gap:2px; }
 .calendar-swatches button { width:24px; height:24px; border:1px solid var(--border); border-radius:5px; cursor:pointer; }
 .calendar-swatches button[aria-pressed="true"] { outline:2px solid var(--primary); outline-offset:2px; }
 .calendar-sheet .calendar-row-number { position:sticky; left:0; width:48px; z-index:3; background:var(--card-bg); text-align:center; vertical-align:middle; font-weight:normal; font-size:11px; color:var(--text-secondary); }

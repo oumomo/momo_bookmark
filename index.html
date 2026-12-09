@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>我的个人工作台 · 书签与参考图</title>
   <link rel="icon" type="image/png" href="./favicon.png" />
-  <link rel="stylesheet" href="calendar.css?v=20261209-grid5">
+  <link rel="stylesheet" href="calendar.css?v=20261209-grid8">
   <style>
     :root {
       --bg: #f4f6f9;
@@ -406,6 +406,14 @@
       border-radius: 8px;
       cursor: pointer;
     }
+
+    #btnAddBookmark {
+      background:var(--primary);
+      color:#fff;
+      border:1px solid var(--primary);
+    }
+    [data-theme="dark"] #btnAddBookmark { background:#8ab4f8; color:#17253a; border-color:#8ab4f8; }
+    #btnAddBookmark:hover { background:var(--primary-hover); border-color:var(--primary-hover); }
 
     .widget-icon-btn:hover {
       background: var(--surface);
@@ -1797,7 +1805,7 @@
       const fallback = structuredClone(DEFAULT_STATE.calendar);
       if (!value || typeof value !== 'object') return fallback;
       const validDate = date => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
-      const color = value => ['green', 'blue', 'yellow', 'orange', 'red', 'purple'].includes(value) ? value : '';
+      const color = value => ['green', 'blue', 'yellow', 'orange', 'red', 'purple'].includes(value) || (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)) ? value : '';
       const ids = new Set();
       const rows = (Array.isArray(value.rows) ? value.rows : fallback.rows).filter(row => {
         if (!row || typeof row.id !== 'string' || !row.id || ids.has(row.id)) return false;
@@ -1816,7 +1824,8 @@
       });
       const columnWidths = Object.fromEntries(Object.entries(value.columnWidths || {}).filter(([date, width]) => validDate(date) && Number.isFinite(Number(width))).map(([date, width]) => [date, Math.max(36, Math.min(600, Number(width)))]));
       const rowHeights = Object.fromEntries(Object.entries(value.rowHeights || {}).filter(([row, height]) => (ids.has(row) || row === '_days') && Number.isFinite(Number(height))).map(([row, height]) => [row, Math.max(32, Math.min(500, Number(height)))]));
-      return { rows, days, events, cells, columnWidths, rowHeights };
+      const customColors = Array.from({length:5}, (_, i) => color(value.customColors?.[i]) || ['#c9b9e8','#9dcbd0','#e7c6a5','#b9c89d','#dfaac2'][i]);
+      return { rows, days, events, cells, columnWidths, rowHeights, customColors };
     }
 
     function saveState() {
@@ -3456,6 +3465,6 @@
     renderTodos();
     renderTimer();
   </script>
-  <script src="calendar.js?v=20261209-grid6"></script>
+  <script src="calendar.js?v=20261209-grid8"></script>
 </body>
 </html>

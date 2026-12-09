@@ -10,6 +10,37 @@
   let editor = null;
   let resizing = false;
   const data = () => state.calendar;
+  const isHex = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+  const colorDialog = document.createElement('dialog');
+  colorDialog.className = 'calendar-dialog';
+  document.body.appendChild(colorDialog);
+  function openColorPanel() {
+    commit();
+    const current = selected && cellValue(selected.row,selected.date).color;
+    colorDialog.innerHTML = `<h3 id="calendarColorTitle">自由选色</h3><label>选择颜色<input type="color" class="calendar-panel-picker" value="${isHex(current) ? current : '#c9b9e8'}" aria-label="自由选择颜色"></label><label>保存到自定义色块<select aria-label="选择保存位置">${data().customColors.map((color,i) => `<option value="${i}">色块 ${i+1} · ${esc(color)}</option>`).join('')}</select></label><p class="calendar-color-status" role="status"></p><div class="calendar-dialog-actions"><button type="button" class="btn" data-save-color>保存颜色</button><button type="button" class="btn" data-close-color>关闭</button><button type="button" class="btn btn-primary" data-apply-color>应用颜色</button></div>`;
+    colorDialog.setAttribute('aria-labelledby','calendarColorTitle');
+    const picker = colorDialog.querySelector('input');
+    colorDialog.querySelector('[data-save-color]').onclick = () => {
+      const index = Number(colorDialog.querySelector('select').value);
+      data().customColors[index] = picker.value;
+      saveState(); render();
+      colorDialog.querySelector('select').options[index].textContent = `色块 ${index+1} · ${picker.value}`;
+      colorDialog.querySelector('[role="status"]').textContent = `已保存到自定义色块 ${index+1}`;
+    };
+    colorDialog.querySelector('[data-apply-color]').onclick = () => {
+      if (!selected) { colorDialog.querySelector('[role="status"]').textContent = '请先关闭面板并选中一个格子'; return; }
+      applyColor(picker.value); colorDialog.close();
+    };
+    colorDialog.querySelector('[data-close-color]').onclick = () => colorDialog.close();
+    colorDialog.showModal();
+  }
+  colorDialog.addEventListener('close', () => host.querySelector('.calendar-free-color')?.focus());
+  function applyColor(value) {
+    commit();
+    if (!selected) { showToast('请先选中一个格子'); return; }
+    writeCell(selected.row,selected.date,{...cellValue(selected.row,selected.date),color:value});
+    saveState(); render();
+  }
   const width = date => data().columnWidths[date] || 42;
   const height = row => data().rowHeights[row] || (row === '_days' ? 36 : 48);
   const dates = () => Array.from({length:new Date(month.getFullYear(),month.getMonth()+1,0).getDate()}, (_, i) => key(new Date(month.getFullYear(),month.getMonth(),i+1)));
@@ -73,6 +104,14 @@
   function paintCell(cell, row, date) {
     const value = cellValue(row,date);
     cell.className = `calendar-grid-cell ${value.color ? 'cal-'+value.color : ''}${selected?.row === row && selected.date === date ? ' calendar-selected' : ''}`;
+    cell.style.backgroundColor = '';
+    cell.style.color = '';
+    if (isHex(value.color)) {
+      cell.style.backgroundColor = value.color;
+      const rgb = [1,3,5].map(i => parseInt(value.color.slice(i,i+2),16)/255).map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4);
+      const luminance = .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+      cell.style.color = luminance > .179 ? '#111111' : '#ffffff';
+    }
     const label = document.createElement('div');
     label.className = 'calendar-cell-text';
     label.textContent = value.text;
@@ -102,6 +141,27 @@
     const totalWidth = 100 + days.reduce((sum,date) => sum+width(date),0);
     const rowHtml = (row, index) => `<tr data-grid-row="${esc(row)}" style="height:${height(row)}px"><th class="calendar-row-number" scope="row"><span>${row === '_days' ? '标记' : index+1}</span>${row !== '_days' ? `<button class="calendar-remove-row" data-remove-row="${esc(row)}" title="删除第 ${index+1} 行" aria-label="删除第 ${index+1} 行"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></svg></button>` : ''}<span class="calendar-row-resize" data-resize-row="${esc(row)}" role="separator" tabindex="0" aria-label="调整${row === '_days' ? '标记' : '第 '+(index+1)}行高度" aria-orientation="horizontal"></span></th>${days.map(date => `<td tabindex="0" data-cell data-row="${esc(row)}" data-date="${date}" aria-label="${date} ${row === '_days' ? '每日标记' : '第 '+(index+1)+' 行'}，双击或 Enter 编辑" class="calendar-grid-cell"></td>`).join('')}</tr>`;
     host.innerHTML = `<div class="calendar-toolbar"><button class="btn" data-cal="prev" aria-label="上个月">‹</button><h3>${month.getFullYear()} 年 ${month.getMonth()+1} 月</h3><button class="btn" data-cal="next" aria-label="下个月">›</button><button class="btn" data-cal="today">今天</button><span class="calendar-spacer"></span><button class="btn" data-cal="memo">当日备忘</button><button class="btn btn-primary" data-cal="add">＋新增行</button></div><div class="calendar-grid-tools"><span data-selection>选中格子后设置颜色</span><div class="calendar-swatches"><button data-color="" title="无颜色" aria-label="无颜色" aria-pressed="false">∅</button>${Object.entries(colors).map(([color,label]) => `<button class="cal-${color}" data-color="${color}" aria-label="${label}" title="${label}" aria-pressed="false"></button>`).join('')}</div></div><div class="calendar-scroll"><table class="calendar-table calendar-sheet" style="width:${totalWidth}px;min-width:${totalWidth}px"><colgroup><col style="width:48px">${days.map(date => `<col data-col="${date}" style="width:${width(date)}px">`).join('')}</colgroup><thead><tr><th class="calendar-row-number" scope="col">行</th>${days.map(date => { const day = new Date(date+'T12:00:00'); return `<th class="${[0,6].includes(day.getDay()) ? 'calendar-weekend' : ''} ${date === today ? 'calendar-today' : ''}" scope="col"><div class="calendar-date"><span class="calendar-weekday">${['日','一','二','三','四','五','六'][day.getDay()]}</span><span>${day.getDate()}</span></div><span class="calendar-col-resize" data-resize-col="${date}" role="separator" tabindex="0" aria-label="调整${date}列宽" aria-orientation="vertical"></span></th>`; }).join('')}</tr></thead><tbody>${rowHtml('_days',-1)}${data().rows.map((row,index) => rowHtml(row.id,index)).join('')}</tbody></table></div><p class="calendar-help">双击格子直接输入，Enter 保存，Shift+Enter 换行，Esc 取消。选中格子后点色块换色；拖日期右边界改列宽，拖行号下边界改行高。● 表示有当日备忘；旧版分类内容保留在编号行内。</p>`;
+    const swatches = host.querySelector('.calendar-swatches');
+    const pickerLabel = document.createElement('button');
+    pickerLabel.type = 'button';
+    pickerLabel.className = 'calendar-free-color';
+    pickerLabel.title = '自由选色与保存颜色';
+    pickerLabel.setAttribute('aria-label','打开自由选色面板');
+    pickerLabel.textContent = '＋';
+    pickerLabel.onclick = openColorPanel;
+    swatches.appendChild(pickerLabel);
+    const custom = document.createElement('span');
+    custom.className = 'calendar-custom-colors';
+    custom.innerHTML = '<span>自定义</span>';
+    data().customColors.forEach((color,index) => {
+      const slot = document.createElement('span'); slot.className = 'calendar-custom-slot';
+      const button = document.createElement('button');
+      button.dataset.color = color; button.style.backgroundColor = color;
+      button.setAttribute('aria-label', `应用自定义颜色 ${index+1}`);
+      button.title = `应用颜色 ${color}`;
+      slot.append(button); custom.appendChild(slot);
+    });
+    swatches.appendChild(custom);
     // Editable row headings, separate from day-cell editors.
     host.querySelectorAll('tbody .calendar-row-number').forEach((heading, index) => {
       if (!index) return;
@@ -204,7 +264,7 @@
     let value = { ...cellValue(cell.dataset.row,cell.dataset.date),text:event.clipboardData.getData('text/plain') };
     try {
       const payload = JSON.parse(event.clipboardData.getData(clipboardType));
-      if (payload?.version === 1 && typeof payload.text === 'string' && (payload.color === '' || Object.hasOwn(colors,payload.color))) {
+      if (payload?.version === 1 && typeof payload.text === 'string' && (payload.color === '' || Object.hasOwn(colors,payload.color) || isHex(payload.color))) {
         value = {text:payload.text,color:payload.color};
       }
     } catch {}
