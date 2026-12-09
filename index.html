@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>我的个人工作台 · 书签与参考图</title>
   <link rel="icon" type="image/png" href="./favicon.png" />
+  <link rel="stylesheet" href="calendar.css?v=20261209-grid5">
   <style>
     :root {
       --bg: #f4f6f9;
@@ -1376,6 +1377,17 @@
       </div>
     </section>
 
+    <section class="widget-card" data-widget-id="calendar">
+      <div class="widget-header">
+        <div class="widget-title-group"><span class="drag-handle" title="拖动调整模块位置">⋮⋮</span><span>🗓️ 月历与计划</span></div>
+        <div class="widget-controls">
+          <select class="widget-icon-btn widget-width-select" data-action="set-width" aria-label="日历模块宽度"><option value="2">三分之一栏</option><option value="3">二分之一栏</option><option value="4">三分之二栏</option><option value="6" selected>通栏</option></select>
+          <button class="widget-icon-btn" data-action="collapse">折叠</button>
+        </div>
+      </div>
+      <div class="widget-body" id="calendarContent"></div>
+    </section>
+
     <!-- 模块 2：PureRef 参考图画板 -->
     <section class="widget-card span-full" data-widget-id="pureRefCanvas">
       <div class="widget-header">
@@ -1652,6 +1664,7 @@
     const THEME_KEY = 'custom_google_bookmarks_theme';
 
     const WIDGET_META = {
+      calendar: { name: '🗓️ 月历与计划' },
       bookmarks: { name: '🔖 书签导航' },
       pureRefCanvas: { name: '🖼️ 参考图画板（PureRef 风格）' },
       clockTimer: { name: '⏰ 时钟与倒计时' },
@@ -1680,6 +1693,7 @@
         { id: '9', title: 'Figma', url: 'https://www.figma.com', category: '设计灵感', icon: '' },
         { id: '10', title: '哔哩哔哩', url: 'https://www.bilibili.com', category: '影音阅读', icon: '' }
       ],
+      calendar: { days: {}, rows: [{ id: 'row1', name: '' }, { id: 'row2', name: '' }, { id: 'row3', name: '' }], events: [], cells: {}, columnWidths: {}, rowHeights: {} },
       refImages: [],
       canvasView: { panX: 0, panY: 0, scale: 1, height: DEFAULT_CANVAS_HEIGHT },
       todos: [
@@ -1696,11 +1710,11 @@
         locked: false,
         preset: 'workspace',
         cols: 3,
-        order: ['bookmarks', 'pureRefCanvas', 'clockTimer', 'localWeather', 'dailyEnglish', 'todoMemo', 'mapCrunch', 'dailyArt'],
+        order: ['bookmarks', 'calendar', 'pureRefCanvas', 'clockTimer', 'localWeather', 'dailyEnglish', 'todoMemo', 'mapCrunch', 'dailyArt'],
         hidden: [],
         collapsed: [],
         spanFull: ['bookmarks', 'pureRefCanvas'],
-        widths: { bookmarks: 6, pureRefCanvas: 6, clockTimer: 2, localWeather: 2, dailyEnglish: 2, todoMemo: 2, mapCrunch: 4, dailyArt: 2 }
+        widths: { bookmarks: 6, calendar: 6, pureRefCanvas: 6, clockTimer: 2, localWeather: 2, dailyEnglish: 2, todoMemo: 2, mapCrunch: 4, dailyArt: 2 }
       }
     };
 
@@ -1750,6 +1764,7 @@
       return {
         categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : base.categories,
         bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks.map(normalizeBookmark) : base.bookmarks.map(normalizeBookmark),
+        calendar: normalizeCalendar(parsed.calendar),
         refImages: Array.isArray(parsed.refImages) ? parsed.refImages : [],
         canvasView: {
           panX: Number(parsed.canvasView?.panX) || 0,
@@ -1776,6 +1791,32 @@
           widths: parsed.layout?.widths && typeof parsed.layout.widths === 'object' ? { ...base.layout.widths, ...parsed.layout.widths } : base.layout.widths
         }
       };
+    }
+
+    function normalizeCalendar(value) {
+      const fallback = structuredClone(DEFAULT_STATE.calendar);
+      if (!value || typeof value !== 'object') return fallback;
+      const validDate = date => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
+      const color = value => ['green', 'blue', 'yellow', 'orange', 'red', 'purple'].includes(value) ? value : '';
+      const ids = new Set();
+      const rows = (Array.isArray(value.rows) ? value.rows : fallback.rows).filter(row => {
+        if (!row || typeof row.id !== 'string' || !row.id || ids.has(row.id)) return false;
+        ids.add(row.id); return true;
+      }).map(row => ({ id: row.id, name: String(row.name || '未命名分类').slice(0, 60) }));
+      const days = Object.fromEntries(Object.entries(value.days || {}).filter(([date, day]) => validDate(date) && day && typeof day === 'object').map(([date, day]) => [date, { color: color(day.color), label: String(day.label || '').slice(0, 60), memo: String(day.memo || '') }]));
+      const eventIds = new Set();
+      const events = (Array.isArray(value.events) ? value.events : []).filter(event => {
+        if (!event || typeof event.id !== 'string' || eventIds.has(event.id) || !ids.has(event.row) || !validDate(event.start) || !validDate(event.end) || event.end < event.start) return false;
+        eventIds.add(event.id); return true;
+      }).map(event => ({ id: event.id, row: event.row, start: event.start, end: event.end, title: String(event.title || '未命名计划').slice(0, 120), memo: String(event.memo || ''), color: color(event.color) || 'purple' }));
+      const cells = {};
+      Object.entries(value.cells || {}).forEach(([row, entries]) => {
+        if (!ids.has(row) || !entries || typeof entries !== 'object') return;
+        cells[row] = Object.fromEntries(Object.entries(entries).filter(([date, cell]) => validDate(date) && cell && typeof cell === 'object').map(([date, cell]) => [date, { text: String(cell.text || ''), color: color(cell.color) }]));
+      });
+      const columnWidths = Object.fromEntries(Object.entries(value.columnWidths || {}).filter(([date, width]) => validDate(date) && Number.isFinite(Number(width))).map(([date, width]) => [date, Math.max(36, Math.min(600, Number(width)))]));
+      const rowHeights = Object.fromEntries(Object.entries(value.rowHeights || {}).filter(([row, height]) => (ids.has(row) || row === '_days') && Number.isFinite(Number(height))).map(([row, height]) => [row, Math.max(32, Math.min(500, Number(height)))]));
+      return { rows, days, events, cells, columnWidths, rowHeights };
     }
 
     function saveState() {
@@ -3385,6 +3426,7 @@
           renderRefCanvas();
           renderTodos();
           renderNotes();
+          window.renderCalendar?.();
           showToast('备份已成功恢复');
         } catch {
           alert('备份文件格式无效');
@@ -3414,5 +3456,6 @@
     renderTodos();
     renderTimer();
   </script>
+  <script src="calendar.js?v=20261209-grid6"></script>
 </body>
 </html>
