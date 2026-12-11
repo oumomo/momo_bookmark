@@ -1,0 +1,484 @@
+.notebook-actions,
+.notebook-dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notebook-actions {
+  flex-wrap: wrap;
+}
+
+.notebook-dialog {
+  width: min(1250px, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  color: var(--text);
+}
+
+.notebook-dialog::backdrop {
+  background: rgba(0, 0, 0, .45);
+}
+
+.notebook-capture {
+  max-width: 440px;
+}
+
+.notebook-dialog-header {
+  justify-content: space-between;
+}
+
+.notebook-dialog-header {
+  margin-bottom: 14px;
+}
+
+.notebook-dialog-header h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.notebook-capture p {
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+
+.notebook-workspace {
+  display: grid;
+  grid-template-columns: max(180px, 23.333%) minmax(0, 1fr);
+  height: min(76dvh, 840px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.notebook-sidebar,
+.notebook-editor {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px;
+}
+
+.notebook-sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+
+.notebook-sidebar > * {
+  margin-bottom: 8px;
+}
+
+#notebookDestinationField select + label {
+  margin-top: 8px;
+}
+
+.notebook-list,
+#notebookSummary,
+.notebook-navigation,
+.notebook-muted {
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+
+.notebook-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 160px));
+  gap: 22px 18px;
+  margin-top: 16px;
+}
+
+.notebook-shelf-item {
+  position: relative;
+  min-width: 0;
+}
+
+.notebook-cover, .notebook-cover-add {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 9px 12px 12px 9px;
+  cursor: pointer;
+}
+
+.notebook-cover {
+  --cover-color: #f4d786;
+  --cover-spine: #db9d52;
+  --cover-pattern: radial-gradient(circle, #a6622427 1px, transparent 2px) 0 0 / 12px 12px;
+  display: grid;
+  align-content: start;
+  justify-items: end;
+  padding: 32px 10px 12px 18px;
+  border: 1px solid #52412e36;
+  border-left: 8px solid var(--cover-spine);
+  background: var(--cover-pattern), var(--cover-color);
+  box-shadow: inset 0 -4px #1e17171c, 0 2px 4px #19131424;
+}
+
+.notebook-cover-1 {
+  --cover-color: #edb6c6;
+  --cover-spine: #cc8299;
+  --cover-pattern: repeating-linear-gradient(45deg, #9f3f7020 0 1px, transparent 1px 12px);
+}
+
+.notebook-cover-2 {
+  --cover-color: #a8d9d9;
+  --cover-spine: #62a5af;
+  --cover-pattern: radial-gradient(circle, #306c8b30 2px, transparent 3px) 0 0 / 15px 15px;
+}
+
+.notebook-cover-3 {
+  --cover-color: #f6ecd1;
+  --cover-spine: #aaa18b;
+  --cover-pattern: linear-gradient(90deg, #548f8f29 50%, transparent 50%) 0 0 / 14px 14px,
+                   linear-gradient(#548f8f30 50%, transparent 50%) 0 0 / 14px 14px;
+}
+
+.notebook-cover-4 {
+  --cover-color: #b3addc;
+  --cover-spine: #8d7cbb;
+  --cover-pattern: radial-gradient(circle, #fff0a2 1px, transparent 2px) 0 0 / 19px 19px;
+}
+
+.notebook-cover-5 {
+  --cover-color: #e5a98c;
+  --cover-spine: #b96c55;
+  --cover-pattern: linear-gradient(90deg, #fff7e771 50%, transparent 50%) 0 0 / 15px 15px,
+                   linear-gradient(#fff7e771 50%, transparent 50%) 0 0 / 15px 15px;
+}
+
+.notebook-cover:hover, .notebook-cover:focus-visible {
+  box-shadow: inset 0 -4px #1e17171c, 0 5px 10px #19131438;
+}
+
+.notebook-cover-label {
+  position: absolute;
+  top: 25px;
+  right: 9px;
+  display: -webkit-box;
+  width: calc(100% - 30px);
+  padding: 8px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  border: 1px solid #b9afa4;
+  background: #fef9ec;
+  color: #322c28;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+.notebook-shelf-name {
+  display: block;
+  padding: 6px 3px 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.notebook-cover-input {
+  display: block;
+  outline: 2px solid var(--primary);
+}
+
+.notebook-cover-add {
+  display: grid;
+  align-self: start;
+  place-content: center;
+  gap: 5px;
+  border: 2px dashed var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.notebook-cover-add span {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.notebook-cover-add:hover, .notebook-cover-add:focus-visible {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.notebook-note-button {
+  display: block;
+  width: 100%;
+  margin: 4px 0;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.notebook-note-button[aria-current="true"],
+.notebook-note-button[aria-pressed="true"] {
+  border-color: var(--primary);
+}
+
+.bookmark-card:focus-within .card-actions,
+.ref-item:focus-within .ref-item-bar {
+  display: flex;
+}
+
+@media (hover: none) {
+  .bookmark-card .card-actions {
+    display: flex;
+  }
+}
+
+.notebook-note-button small {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-secondary);
+}
+
+.notebook-fields-actions {
+  margin: 8px 0;
+}
+
+.notebook-fields-actions select {
+  width: auto;
+  max-width: 100%;
+}
+
+.notebook-title.form-control {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.notebook-toolbar {
+  margin: 12px 0 8px;
+}
+
+.notebook-body.form-control {
+  min-height: min(44dvh, 420px);
+  padding: 16px;
+  background: var(--card-bg);
+  font-size: 15px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.notebook-body:empty::before {
+  content: attr(data-placeholder);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.notebook-body :is(p, h1, h2, h3, h4, ul, ol, blockquote, pre, table) {
+  margin: 0 0 .55em;
+}
+
+.notebook-body :is(ul, ol) {
+  padding-inline-start: 1.5em;
+}
+
+.notebook-body blockquote {
+  padding: .4em .75em;
+  border-inline-start: 3px solid var(--border);
+  background: var(--surface);
+}
+
+.notebook-body td, .notebook-body th {
+  border: 1px solid var(--border);
+  padding: 2px 6px;
+}
+
+.notebook-body a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.notebook-body img {
+  display: block;
+  max-width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+}
+
+.notebook-body img:not([src]) {
+  padding: 4px 8px;
+  border: 1px dashed var(--border);
+}
+
+.notebook-editor-tip {
+  margin-top: 8px;
+}
+
+.notebook-dialog textarea {
+  resize: vertical;
+}
+
+.notebook-symbols { position: absolute; }
+
+.notebook-icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#notebookDialog {
+  --text: #22252a;
+  --text-secondary: #72777e;
+  --border: #e3e4e8;
+  --surface: #f5f5f7;
+  --surface-hover: #e9ebee;
+  --primary: #215db9;
+  --card-bg: #fff;
+  --modal-bg: #fff;
+  --notebook-search-bg: #ebedf2;
+  --notebook-selected-bg: #e0ecff;
+  --notebook-selected-text: #194b94;
+  --notebook-new-bg: #2563c5;
+  --notebook-new-hover: #1d53ae;
+  --notebook-new-text: #fff;
+  --notebook-focus: #3977d1;
+  color-scheme: light;
+  width: calc(100% - 28px);
+  padding: 0;
+  overflow: auto;
+}
+
+[data-theme="dark"] #notebookDialog {
+  --bg: #232832;
+  --text: #e8ecf3;
+  --text-secondary: #a8b2c3;
+  --border: #373f4d;
+  --surface: #252a35;
+  --surface-hover: #323a49;
+  --primary: #93bcff;
+  --card-bg: #191d25;
+  --modal-bg: #191d25;
+  --notebook-search-bg: #303848;
+  --notebook-selected-bg: #263e61;
+  --notebook-selected-text: #bdd7ff;
+  --notebook-new-bg: #8bb7ff;
+  --notebook-new-hover: #a6c8ff;
+  --notebook-new-text: #14294b;
+  --notebook-focus: #8bb7ff;
+  color-scheme: dark;
+}
+
+.notebook-heading, .notebook-note-label, .notebook-sidebar h4,
+.notebook-search, .notebook-tag-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.notebook-dialog-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 16px;
+  margin: 0;
+}
+
+.notebook-dialog-header h3 { font-size: 14px; }
+
+#notebookDialog .notebook-workspace {
+  border: 0;
+  border-radius: 0;
+  height: min(84dvh, 900px);
+}
+
+.notebook-search {
+  padding-inline-start: 10px;
+  border-radius: 6px;
+  background: var(--notebook-search-bg);
+  color: var(--text-secondary);
+}
+
+#notebookDialog :is(.notebook-search, .notebook-tag-input) input {
+  background: transparent;
+  border: 0;
+}
+
+#notebookDialog #notebookNew {
+  background: var(--notebook-new-bg);
+  color: var(--notebook-new-text);
+  border-color: transparent;
+  border-radius: 4px;
+}
+
+#notebookDialog #notebookNew:hover { background: var(--notebook-new-hover); }
+
+#notebookDialog :is(.notebook-note-button, .notebook-toolbar .btn, .notebook-close, .notebook-fields-actions .btn) {
+  border: 0;
+  background: transparent;
+}
+
+#notebookDialog :is(.notebook-note-button:hover, .notebook-toolbar .btn:hover, .notebook-close:hover, .notebook-fields-actions .btn:hover) {
+  background: var(--surface-hover);
+}
+
+#notebookDialog .notebook-note-button:is([aria-current="true"], [aria-pressed="true"]) {
+  background: var(--notebook-selected-bg);
+  color: var(--notebook-selected-text);
+}
+
+.notebook-note-label .notebook-icon { color: var(--text-secondary); }
+.notebook-note-button small { margin-inline-start: 24px; }
+.notebook-navigation .notebook-note-button { width: auto; display: inline-block; }
+#notebookDialog .notebook-editor { background: var(--card-bg); padding: 0; }
+
+.notebook-fields-actions, .notebook-toolbar {
+  margin: 0;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+#notebookDialog .notebook-toolbar .btn {
+  min-width: 30px;
+  padding: 4px 7px;
+  color: var(--text-secondary);
+}
+
+.notebook-highlight { text-decoration: underline 3px #ffe082; text-underline-offset: 3px; }
+.notebook-paper { padding: 12px clamp(16px, 4vw, 60px) 30px; }
+#notebookEmpty { margin: 24px; }
+
+#notebookDialog .notebook-title {
+  font-size: clamp(24px, 3vw, 32px);
+  padding: 4px 0;
+  margin: 0 0 12px;
+  background: transparent;
+  border: 0;
+}
+
+.notebook-tag-input { color: var(--text-secondary); margin-bottom: 8px; }
+#notebookTags { padding-left: 0; }
+#notebookDialog .notebook-body { border: 0; padding: 6px 0; font-size: 14px; }
+#notebookDialog :is(button, select, #notebookSearch):focus-visible {
+  outline: 2px solid var(--notebook-focus);
+  outline-offset: -2px;
+}
+
+.notebook-dialog.notebook-capture { color-scheme: light; }
+[data-theme="dark"] .notebook-dialog.notebook-capture { color-scheme: dark; }
+
+@media (max-width: 760px) {
+  #notebookDialog .notebook-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .notebook-editor {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--border);
+  }
+
+  .notebook-sidebar {
+    max-height: 260px;
+    border-right: 0;
+  }
+}

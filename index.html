@@ -1239,6 +1239,27 @@
       margin-bottom: 14px;
     }
 
+    #backupModal {
+      width: min(440px, calc(100% - 32px));
+      margin: auto;
+      color: var(--text);
+    }
+
+    #backupModal::backdrop {
+      background: rgba(0, 0, 0, 0.45);
+    }
+
+    #backupModal p {
+      margin-bottom: 8px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    #backupModal .modal-footer {
+      flex-wrap: wrap;
+    }
+
     .form-group {
       margin-bottom: 12px;
     }
@@ -1319,6 +1340,7 @@
       transform: translateX(-50%) translateY(0);
     }
   </style>
+  <link rel="stylesheet" href="notebook.css?v=6">
 </head>
 <body>
 
@@ -1326,6 +1348,7 @@
   <div class="topbar">
     <div class="brand">🧭 我的自定义工作台</div>
     <div class="topbar-actions">
+      <button class="btn" id="btnManageBackup" aria-haspopup="dialog" aria-controls="backupModal">💾 备份与恢复</button>
       <button class="btn" id="btnCustomizeWidgets">🧩 模块与布局</button>
       <button class="btn" id="btnToggleTheme">🌓 主题</button>
       <input type="file" id="fileBrowserHtml" accept=".html,.htm" hidden />
@@ -1335,6 +1358,7 @@
   </div>
 
   <!-- 搜索区 -->
+  <p id="dashboardStorageStatus" class="weather-location" role="status" hidden></p>
   <div class="search-section">
     <div class="search-box">
       <select class="engine-select" id="engineSelect" title="选择搜索引擎">
@@ -1368,8 +1392,6 @@
           <button class="widget-icon-btn btn-primary" id="btnAddBookmark">+ 添加书签</button>
           <button class="widget-icon-btn" id="btnManageCats">分类管理</button>
           <button class="widget-icon-btn" id="btnImportBrowserHtml">导入浏览器书签</button>
-          <button class="widget-icon-btn" id="btnExportJson">导出备份</button>
-          <button class="widget-icon-btn" id="btnImportJson">恢复备份</button>
           <select class="widget-icon-btn widget-width-select" data-action="set-width" aria-label="模块宽度"><option value="2">三分之一栏</option><option value="3">二分之一栏</option><option value="4">三分之二栏</option><option value="6">通栏</option></select>
           <button class="widget-icon-btn" data-action="collapse">折叠</button>
         </div>
@@ -1524,7 +1546,19 @@
       <div class="widget-body" id="dailyArtContent" aria-live="polite">正在加载今日作品…</div>
     </section>
 
-    <!-- 模块 4：待办与随手便签 -->
+    <section class="widget-card span-full" data-widget-id="notebook">
+      <div class="widget-header">
+        <div class="widget-title-group"><span class="drag-handle">⋮⋮</span><span>📓 资料笔记本</span></div>
+        <div class="widget-controls">
+          <select class="widget-icon-btn widget-width-select" data-action="set-width" aria-label="笔记本模块宽度"><option value="2">三分之一栏</option><option value="3">二分之一栏</option><option value="4">三分之二栏</option><option value="6" selected>通栏</option></select>
+          <button class="widget-icon-btn" data-action="collapse">折叠</button>
+        </div>
+      </div>
+      <div class="widget-body">
+        <div class="notebook-shelf" id="notebookSummary" aria-label="笔记本封面"></div>
+      </div>
+    </section>
+
     <section class="widget-card" data-widget-id="todoMemo">
       <div class="widget-header">
         <div class="widget-title-group">
@@ -1554,6 +1588,95 @@
   </div>
 
   <!-- 添加 / 编辑书签弹窗 -->
+  <dialog class="modal" id="backupModal" aria-labelledby="backupModalTitle">
+    <h3 id="backupModalTitle">工作台备份与恢复</h3>
+    <p>备份包含书签、日历、待办与便签、资料笔记本、参考图画板及当前模块布局。</p>
+    <p>恢复备份会用 JSON 文件中的数据替换当前工作台内容。</p>
+    <form method="dialog" class="modal-footer">
+      <button type="button" class="btn btn-primary" id="btnExportJson">导出备份</button>
+      <button type="button" class="btn" id="btnImportJson">恢复备份</button>
+      <button class="btn" autofocus>关闭</button>
+    </form>
+  </dialog>
+
+  <dialog class="modal notebook-dialog notebook-capture" id="notebookCoverDialog" aria-labelledby="notebookCoverHeading">
+    <h3 id="notebookCoverHeading">新建笔记本</h3>
+    <form id="notebookCoverForm">
+      <div class="form-group"><label for="notebookCoverName">笔记本名称</label><input class="form-control" id="notebookCoverName" maxlength="60" required></div>
+      <div class="modal-footer"><button class="btn btn-primary">保存</button><button class="btn" type="button" id="notebookCancelCover">取消</button></div>
+    </form>
+  </dialog>
+
+  <svg class="notebook-symbols" width="0" height="0" aria-hidden="true">
+    <symbol id="nb-icon-book" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+    <symbol id="nb-icon-note" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></symbol>
+    <symbol id="nb-icon-tag" viewBox="0 0 24 24"><path d="M3 11l8-8h8l2 2v8l-8 8z"/><circle cx="16" cy="8" r="1"/></symbol>
+    <symbol id="nb-icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="nb-icon-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1"/></symbol>
+    <symbol id="nb-icon-link" viewBox="0 0 24 24"><path d="m10 8 3-3a4 4 0 0 1 6 6l-3 3m-2 2-3 3a4 4 0 0 1-6-6l3-3m1 5 6-6"/></symbol>
+    <symbol id="nb-icon-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m4 17 5-4 3 2 4-5 5 5"/></symbol>
+  </svg>
+  <dialog class="modal notebook-dialog" id="notebookDialog" aria-labelledby="notebookHeading">
+    <header class="notebook-dialog-header">
+      <div class="notebook-heading"><svg class="notebook-icon" aria-hidden="true"><use href="#nb-icon-book"/></svg><h3 id="notebookHeading">资料笔记本</h3></div>
+      <form method="dialog"><button class="btn notebook-close" aria-label="关闭笔记本" title="关闭">×</button></form>
+    </header>
+    <div class="notebook-workspace">
+      <aside class="notebook-sidebar">
+        <button class="btn btn-primary" id="notebookNew">＋ 新建笔记</button>
+        <div class="notebook-search"><svg class="notebook-icon" aria-hidden="true"><use href="#nb-icon-search"/></svg><input type="search" class="form-control" id="notebookSearch" aria-label="搜索笔记" placeholder="搜索笔记"></div>
+        <div class="notebook-list" id="notebookList" aria-label="笔记列表"></div>
+        <h4><svg class="notebook-icon" aria-hidden="true"><use href="#nb-icon-tag"/></svg>标签</h4>
+        <nav class="notebook-navigation" id="notebookTagFilter" aria-label="按标签筛选"></nav>
+      </aside>
+      <div class="notebook-editor">
+        <p class="notebook-muted" id="notebookEmpty">选择一篇笔记，或新建一篇开始记录。</p>
+        <div id="notebookFields" hidden>
+          <div class="notebook-actions notebook-fields-actions">
+            <select class="form-control" id="notebookMove" aria-label="移动到笔记本"></select>
+            <button class="btn" id="notebookPin" aria-pressed="false">置顶</button>
+            <button class="btn" id="notebookDelete">删除笔记</button>
+            <span class="notebook-muted" id="notebookSaveStatus" role="status"></span>
+          </div>
+          <div class="notebook-actions notebook-toolbar" id="notebookToolbar" role="group" aria-label="正文格式">
+            <button class="btn" id="notebookInsertSource" aria-label="插入书签或画板图" title="插入书签或画板图">⊕</button>
+            <button class="btn" data-format="formatBlock" data-value="p" title="普通正文">正文</button>
+            <button class="btn" data-format="formatBlock" data-value="h2" title="标题">H₂</button>
+            <button class="btn" data-format="bold" aria-label="加粗" title="加粗"><strong>B</strong></button>
+            <button class="btn" data-format="italic" aria-label="斜体" title="斜体"><i>I</i></button>
+            <button class="btn" data-format="underline" aria-label="下划线" title="下划线"><u>U</u></button>
+            <button class="btn notebook-highlight" data-format="hiliteColor" data-value="#ffe082" aria-label="高亮" title="高亮">A</button>
+            <button class="btn" data-format="insertUnorderedList" aria-label="项目符号" title="项目符号"><svg class="notebook-icon" aria-hidden="true"><use href="#nb-icon-list"/></svg></button>
+            <button class="btn" data-format="insertOrderedList" aria-label="编号列表" title="编号列表">1≡</button>
+            <button class="btn" id="notebookInsertImage" aria-label="插入图片" title="插入图片"><svg class="notebook-icon" aria-hidden="true"><use href="#nb-icon-image"/></svg></button>
+            <button class="btn" id="notebookLink" aria-label="插入链接" title="插入链接"><svg class="notebook-icon" aria-hidden="true"><use href="#nb-icon-link"/></svg></button>
+            <input type="file" id="notebookImageFile" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
+          </div>
+          <div class="notebook-paper">
+          <input class="form-control notebook-title" id="notebookTitle" aria-label="笔记标题" placeholder="笔记标题">
+          <div class="notebook-tag-input"><svg class="notebook-icon" aria-hidden="true"><use href="#nb-icon-tag"/></svg><input class="form-control" id="notebookTags" aria-label="笔记标签" placeholder="添加标签（用逗号分隔）"></div>
+          <div class="form-control notebook-body" id="notebookBody" contenteditable="true" role="textbox" aria-multiline="true" aria-label="笔记正文" data-placeholder="写下资料、步骤或摘录，也可以直接粘贴截图…"></div>
+          <p class="notebook-muted notebook-editor-tip">Ctrl / ⌘ + 点击可打开链接。截图可直接粘贴，单张上限 1 MB。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal notebook-dialog notebook-capture" id="notebookCapture" aria-labelledby="notebookCaptureHeading">
+    <h3 id="notebookCaptureHeading">加入笔记</h3>
+    <p class="notebook-muted" id="notebookCaptureSource"></p>
+    <form id="notebookCaptureForm">
+      <div class="form-group" id="notebookDestinationField">
+        <label for="notebookCaptureBook">保存到笔记本</label><select class="form-control" id="notebookCaptureBook"></select>
+        <label for="notebookDestination">笔记</label><select class="form-control" id="notebookDestination"></select>
+      </div>
+      <div class="form-group" id="notebookSourceField" hidden><label for="notebookSource">选择资料</label><select class="form-control" id="notebookSource"></select></div>
+      <div class="form-group"><label for="notebookCaption">说明（可选）</label><textarea class="form-control" id="notebookCaption" rows="3" placeholder="记下为什么收藏，或摘录有用的一句"></textarea></div>
+      <div class="modal-footer"><button class="btn btn-primary" id="notebookCaptureSubmit">加入笔记</button><button class="btn" type="button" id="notebookCancelCapture">取消</button></div>
+    </form>
+  </dialog>
+
   <div class="modal-backdrop" id="bookmarkModal">
     <div class="modal">
       <h3 id="bookmarkModalTitle">添加书签</h3>
@@ -1663,6 +1786,8 @@
     <img class="pixel-sprite" src="./momo.png?v=D0E27144985F" data-awake-src="./momo.png?v=D0E27144985F" data-sleep-src="./momo_sleep.png" alt="像素小人" width="256" height="192" draggable="false" />
   </div>
 
+  <script src="notebook.js?v=6"></script>
+  <script src="dashboard-storage.js?v=1"></script>
   <script>
     const STORAGE_KEY = 'custom_igoogle_dashboard_v3';
     const LAYOUT_STORAGE_KEY = 'custom_igoogle_dashboard_layout_v1';
@@ -1680,13 +1805,15 @@
       localWeather: { name: '🌤️ 当地天气与空气质量' },
       mapCrunch: { name: '🌍 MapCrunch 随机街景' },
       dailyArt: { name: '🖼️ 每日艺术' },
-      todoMemo: { name: '📝 待办与随手便签' }
+      todoMemo: { name: '📝 待办与随手便签' },
+      notebook: { name: '📓 资料笔记本' }
     };
 
     const DEFAULT_CANVAS_HEIGHT = 540;
     const MIN_CANVAS_HEIGHT = 260;
     const MAX_CANVAS_HEIGHT = 1400;
 
+    const LAYOUT_VERSION = 3;
     const DEFAULT_STATE = {
       categories: ['常用', '设计灵感', '效率工具', '开发资源', '影音阅读'],
       bookmarks: [
@@ -1714,19 +1841,20 @@
         { id: 'n2', type: 'lined', title: '随手记录', content: '' }
       ],
       layout: {
-        layoutVersion: 2,
+         layoutVersion: LAYOUT_VERSION,
         locked: false,
         preset: 'workspace',
         cols: 3,
-        order: ['bookmarks', 'calendar', 'pureRefCanvas', 'clockTimer', 'localWeather', 'dailyEnglish', 'todoMemo', 'mapCrunch', 'dailyArt'],
+         order: ['bookmarks', 'calendar', 'pureRefCanvas', 'clockTimer', 'localWeather', 'dailyEnglish', 'todoMemo', 'mapCrunch', 'dailyArt', 'notebook'],
         hidden: [],
         collapsed: [],
-        spanFull: ['bookmarks', 'pureRefCanvas'],
-        widths: { bookmarks: 6, calendar: 6, pureRefCanvas: 6, clockTimer: 2, localWeather: 2, dailyEnglish: 2, todoMemo: 2, mapCrunch: 4, dailyArt: 2 }
+         spanFull: ['bookmarks', 'pureRefCanvas', 'notebook'],
+         widths: { bookmarks: 6, calendar: 6, pureRefCanvas: 6, notebook: 6, clockTimer: 2, localWeather: 2, dailyEnglish: 2, todoMemo: 2, mapCrunch: 4, dailyArt: 2 }
       }
     };
 
-    let state = loadState();
+    let state;
+    let saveQueue = Promise.resolve();
     let activeCategory = 'ALL';
     let searchQuery = '';
     let bookmarkFilter = 'all';
@@ -1736,7 +1864,8 @@
     let draggedNoteId = null;
     let selectedRefId = null;
 
-    const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+    let savedTheme = 'light';
+    try { savedTheme = localStorage.getItem(THEME_KEY) || 'light'; } catch {}
     document.documentElement.setAttribute('data-theme', savedTheme);
 
     function clampCanvasHeight(h) {
@@ -1745,7 +1874,7 @@
       return Math.min(MAX_CANVAS_HEIGHT, Math.max(MIN_CANVAS_HEIGHT, Math.round(num)));
     }
 
-    function loadState() {
+    function loadLegacyState() {
       // 各存储项独立读取，完整数据缺失或损坏时仍可恢复单独保存的布局。
       const readObject = key => {
         try {
@@ -1753,21 +1882,36 @@
           return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
         } catch { return null; }
       };
-      const parsed = readObject(STORAGE_KEY) || readObject(V2_KEY) || readObject(LEGACY_KEY) || {};
+      let parsed;
+      let sourceKey;
+      let sourceValue;
+      for (const key of [STORAGE_KEY, V2_KEY, LEGACY_KEY]) {
+        try {
+          const raw = localStorage.getItem(key);
+          const value = JSON.parse(raw);
+          if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
+          parsed = value;
+          sourceKey = key;
+          sourceValue = raw;
+          break;
+        } catch {}
+      }
+      parsed ||= {};
       const validLayout = layout => layout && Array.isArray(layout.order) && layout.order.some(id => Object.prototype.hasOwnProperty.call(WIDGET_META, id));
       const savedLayout = readObject(LAYOUT_STORAGE_KEY);
       const defaultLayout = readObject(DEFAULT_LAYOUT_STORAGE_KEY);
       if (validLayout(savedLayout)) parsed.layout = savedLayout;
       else if (!validLayout(parsed.layout) && validLayout(defaultLayout)) parsed.layout = defaultLayout;
-      return mergeWithDefault(parsed);
+      return { snapshot: mergeWithDefault(parsed), sourceKey, sourceValue };
     }
 
     function mergeWithDefault(parsed) {
       const base = structuredClone(DEFAULT_STATE);
       const normalizeBookmark = bookmark => ({ ...bookmark, tags: Array.isArray(bookmark.tags) ? bookmark.tags : [], note: typeof bookmark.note === 'string' ? bookmark.note : '', favorite: Boolean(bookmark.favorite), lastVisitedAt: Number(bookmark.lastVisitedAt) || 0, visitCount: Number(bookmark.visitCount) || 0 });
       const savedOrder = Array.isArray(parsed.layout?.order) ? parsed.layout.order : base.layout.order;
+      const upgradeNotebookLayout = (Number(parsed.layout?.layoutVersion) || 0) < LAYOUT_VERSION;
       // 保留用户保存的顺序，只补充新版本新增的模块，避免每次刷新被默认顺序覆盖。
-      const order = [...new Set(savedOrder.filter(id => Object.prototype.hasOwnProperty.call(WIDGET_META, id)))];
+      const order = [...new Set(savedOrder.filter(id => Object.prototype.hasOwnProperty.call(WIDGET_META, id) && !(upgradeNotebookLayout && id === 'notebook')))];
       base.layout.order.forEach(id => { if (!order.includes(id)) order.push(id); });
       return {
         categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : base.categories,
@@ -1782,13 +1926,14 @@
         },
         todos: Array.isArray(parsed.todos) ? parsed.todos : base.todos,
         memo: typeof parsed.memo === 'string' ? parsed.memo : '',
+        notebook: Notebook.normalize(parsed.notebook),
         notes: Array.isArray(parsed.notes) && parsed.notes.length ? parsed.notes : [
           { id: 'n' + Date.now(), type: 'todo', title: 'To Do Lists', items: Array.isArray(parsed.todos) ? parsed.todos : base.todos },
           { id: 'n' + (Date.now() + 1), type: 'lined', title: '随手记录', content: typeof parsed.memo === 'string' ? parsed.memo : '' }
         ],
         layout: {
           // 旧版本默认是 2 列；升级后首次载入统一切换到更适合新增模块的 3 列。
-          layoutVersion: 2,
+          layoutVersion: LAYOUT_VERSION,
           locked: Boolean(parsed.layout?.locked),
           preset: parsed.layout?.preset || 'custom',
           cols: parsed.layout?.cols === 2 || parsed.layout?.cols === 3 ? parsed.layout.cols : 3,
@@ -1796,7 +1941,7 @@
           hidden: Array.isArray(parsed.layout?.hidden) ? parsed.layout.hidden : [],
           collapsed: Array.isArray(parsed.layout?.collapsed) ? parsed.layout.collapsed : [],
           spanFull: Array.isArray(parsed.layout?.spanFull) ? parsed.layout.spanFull : base.layout.spanFull,
-          widths: parsed.layout?.widths && typeof parsed.layout.widths === 'object' ? { ...base.layout.widths, ...parsed.layout.widths } : base.layout.widths
+          widths: { ...base.layout.widths, ...parsed.layout?.widths, ...(upgradeNotebookLayout ? { notebook: 6 } : {}) }
         }
       };
     }
@@ -1829,23 +1974,36 @@
     }
 
     function saveState() {
-      try {
-        state.layout.layoutVersion = 2;
-        localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(state.layout));
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch {
-        showToast('⚠️ 本地存储空间已满，建议点击「导出备份」保存 JSON 文件');
-      }
+      const current = state;
+      current.layout.layoutVersion = LAYOUT_VERSION;
+      const save = saveQueue.then(async () => {
+        if (state !== current) return false;
+        try {
+          await DashboardStorage.save(current);
+          setStorageStatus('');
+          return true;
+        } catch (error) {
+          const message = error.name === 'QuotaExceededError'
+            ? '浏览器本地存储额度不足，最新改动未保存，请先导出备份。'
+            : error.name === 'InvalidStateError'
+              ? '无法写入本地数据库，可能有其他标签页更新了数据。请先导出备份，再重新打开工作台。'
+              : '无法写入本地数据库，最新改动未保存，请先导出备份。';
+          setStorageStatus(message);
+          return false;
+        }
+      });
+      saveQueue = save;
+      return save;
     }
 
     function saveLayoutState() {
-      state.layout.layoutVersion = 2;
-      try {
-        localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(state.layout));
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch {
-        showToast('⚠️ 布局保存失败，请检查浏览器存储权限');
-      }
+      return saveState();
+    }
+
+    function setStorageStatus(message) {
+      const status = document.getElementById('dashboardStorageStatus');
+      status.textContent = message;
+      status.hidden = !message;
     }
 
     function showToast(msg) {
@@ -2198,6 +2356,7 @@
       filtered.forEach(bm => {
         const card = document.createElement('div');
         card.className = 'bookmark-card';
+        card.tabIndex = 0;
         card.draggable = true;
         card.title = `${bm.title}\n${bm.url}`;
 
@@ -2291,6 +2450,14 @@
           }
         };
 
+        const noteBtn = document.createElement('button');
+        noteBtn.className = 'card-action-btn';
+        noteBtn.title = '加入笔记';
+        noteBtn.setAttribute('aria-label', `将「${bm.title}」加入笔记`);
+        noteBtn.textContent = '＋';
+        noteBtn.onclick = (e) => { e.stopPropagation(); notebook.addBookmark(bm); };
+
+        actions.appendChild(noteBtn);
         actions.appendChild(editBtn);
         actions.appendChild(delBtn);
         card.appendChild(actions);
@@ -2367,7 +2534,7 @@
       window.addEventListener('mouseup', onHeightUp);
     });
 
-    function addImageToCanvas(src, naturalW = 240, naturalH = 180, offsetIdx = 0) {
+    function addImageToCanvas(src, naturalW = 240, naturalH = 180, offsetIdx = 0, name = '') {
       const maxWidth = 260;
       const ratio = naturalW && naturalH ? naturalH / naturalW : 0.75;
       const width = Math.min(maxWidth, Math.max(120, naturalW || 220));
@@ -2382,6 +2549,7 @@
       const newItem = {
         id: 'ref_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         src,
+        name,
         x,
         y,
         w: Math.round(width),
@@ -2395,10 +2563,10 @@
       renderRefCanvas();
     }
 
-    function loadAndAddImageSrc(src, offsetIdx = 0) {
+    function loadAndAddImageSrc(src, offsetIdx = 0, name = '') {
       const probe = new Image();
-      probe.onload = () => addImageToCanvas(src, probe.naturalWidth, probe.naturalHeight, offsetIdx);
-      probe.onerror = () => addImageToCanvas(src, 240, 180, offsetIdx);
+      probe.onload = () => addImageToCanvas(src, probe.naturalWidth, probe.naturalHeight, offsetIdx, name);
+      probe.onerror = () => addImageToCanvas(src, 240, 180, offsetIdx, name);
       probe.src = src;
     }
 
@@ -2410,6 +2578,7 @@
       state.refImages.forEach(item => {
         const box = document.createElement('div');
         box.className = `ref-item ${selectedRefId === item.id ? 'selected' : ''}`;
+        box.tabIndex = 0;
         box.style.left = `${item.x}px`;
         box.style.top = `${item.y}px`;
         box.style.width = `${item.w}px`;
@@ -2451,6 +2620,14 @@
           renderRefCanvas();
         };
 
+        const noteBtn = document.createElement('button');
+        noteBtn.className = 'ref-mini-btn';
+        noteBtn.textContent = '＋笔记';
+        noteBtn.title = '加入笔记';
+        noteBtn.setAttribute('aria-label', `将${item.name || '参考图'}加入笔记`);
+        noteBtn.onclick = (e) => { e.stopPropagation(); notebook.addImage(item); };
+
+        bar.appendChild(noteBtn);
         bar.appendChild(topBtn);
         bar.appendChild(rotBtn);
         bar.appendChild(delBtn);
@@ -2552,7 +2729,7 @@
         viewportEl.classList.remove('panning');
         window.removeEventListener('mousemove', onPanMove);
         window.removeEventListener('mouseup', onPanUp);
-        saveState();
+        if (state.canvasView.panX !== origPanX || state.canvasView.panY !== origPanY) saveState();
       }
 
       window.addEventListener('mousemove', onPanMove);
@@ -2588,7 +2765,7 @@
       if (files.length > 0) {
         files.forEach((file, idx) => {
           const reader = new FileReader();
-          reader.onload = (ev) => loadAndAddImageSrc(ev.target.result, idx);
+          reader.onload = (ev) => loadAndAddImageSrc(ev.target.result, idx, file.name);
           reader.readAsDataURL(file);
         });
         showToast(`已添加 ${files.length} 张本地参考图`);
@@ -2630,7 +2807,7 @@
       const files = Array.from(e.target.files || []);
       files.forEach((file, idx) => {
         const reader = new FileReader();
-        reader.onload = (ev) => loadAndAddImageSrc(ev.target.result, idx);
+        reader.onload = (ev) => loadAndAddImageSrc(ev.target.result, idx, file.name);
         reader.readAsDataURL(file);
       });
       if (files.length) showToast(`已添加 ${files.length} 张本地参考图`);
@@ -3106,8 +3283,6 @@
       renderNotes();
     }
 
-    ensureNotes();
-    renderNotes();
 
     /* ================= 搜索、弹窗与导入导出 ================= */
     const searchInput = document.getElementById('searchInput');
@@ -3322,14 +3497,12 @@
       saveLayoutState();
       applyLayout();
     };
-    document.getElementById('btnSaveDefaultLayout').onclick = () => {
+    document.getElementById('btnSaveDefaultLayout').onclick = async () => {
       try {
-        state.layout.layoutVersion = 2;
+        state.layout.layoutVersion = LAYOUT_VERSION;
         const layoutJson = JSON.stringify(state.layout);
         localStorage.setItem(DEFAULT_LAYOUT_STORAGE_KEY, layoutJson);
-        localStorage.setItem(LAYOUT_STORAGE_KEY, layoutJson);
-        if (localStorage.getItem(DEFAULT_LAYOUT_STORAGE_KEY) !== layoutJson || localStorage.getItem(LAYOUT_STORAGE_KEY) !== layoutJson) throw new Error('布局写入校验失败');
-        showToast('已将当前顺序、宽度、显示及折叠状态设为默认布局');
+        if (await saveLayoutState()) showToast('已将当前顺序、宽度、显示及折叠状态设为默认布局');
       } catch {
         showToast('默认布局保存失败，请检查浏览器存储空间或权限');
       }
@@ -3407,6 +3580,9 @@
       reader.readAsText(file, 'utf-8');
     });
 
+    const backupModal = document.getElementById('backupModal');
+    document.getElementById('btnManageBackup').onclick = () => backupModal.showModal();
+
     document.getElementById('btnExportJson').onclick = () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -3424,19 +3600,25 @@
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (ev) => {
+      reader.onload = async (ev) => {
         try {
-          state = mergeWithDefault(JSON.parse(ev.target.result));
+          const payload = JSON.parse(ev.target.result);
+          if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('无效的备份');
+          const restored = mergeWithDefault(payload);
+          notebook.reset();
+          state = restored;
           activeCategory = 'ALL';
           selectedRefId = null;
-          saveState();
+          const saved = saveState();
           applyLayout();
           renderBookmarksView();
           renderRefCanvas();
           renderTodos();
           renderNotes();
+          notebook.renderSummary();
           window.renderCalendar?.();
-          showToast('备份已成功恢复');
+          backupModal.close();
+          if (await saved) showToast('备份已成功恢复');
         } catch {
           alert('备份文件格式无效');
         }
@@ -3458,13 +3640,38 @@
       });
     });
 
-    initWidgetInteractions();
-    applyLayout();
-    renderBookmarksView();
-    renderRefCanvas();
-    renderTodos();
-    renderTimer();
+    let notebook;
+    document.body.inert = true;
+    setStorageStatus('正在读取本地工作台数据…');
+    const dashboardReady = initializeDashboard();
+
+    async function initializeDashboard() {
+      const legacy = loadLegacyState();
+      try {
+        const { snapshot, migrated } = await DashboardStorage.load(legacy.snapshot);
+        state = mergeWithDefault(snapshot);
+        if (migrated && legacy.sourceKey) {
+          try {
+            if (localStorage.getItem(legacy.sourceKey) === legacy.sourceValue) {
+              localStorage.removeItem(legacy.sourceKey);
+            }
+          } catch {}
+        }
+        setStorageStatus('');
+      } catch {
+        state = legacy.snapshot;
+        setStorageStatus('无法读取本地数据库。当前页面可能只显示旧数据或默认内容，改动可能无法保存。');
+      }
+      notebook = Notebook.init({ getState: () => state, saveState });
+      initWidgetInteractions();
+      applyLayout();
+      renderBookmarksView();
+      renderRefCanvas();
+      renderTodos();
+      renderTimer();
+      document.body.inert = false;
+    }
   </script>
-  <script src="calendar.js?v=20261209-grid8"></script>
+  <script src="calendar.js?v=20261211-storage"></script>
 </body>
 </html>

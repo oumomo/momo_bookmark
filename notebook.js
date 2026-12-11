@@ -1,0 +1,671 @@
+const Notebook = (() => {
+  const legacyInbox = 'inbox';
+  const text = value => typeof value === 'string' ? value : '';
+  const titleOf = note => note.title.trim() || '未命名笔记';
+  const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  const safeLink = value => /^https?:\/\/[^\s]+$/i.test(value) ? value : '';
+  const imageData = value => /^data:image\/(?:png|jpeg|webp|gif|avif);base64,[a-z0-9+/=]+$/i.test(value);
+  const tagsOf = value => [...new Set(value.split(/[,，]/).map(tag => tag.trim().replace(/^#+\s*/, '')).filter(Boolean))];
+  const documentTags = new Set('P DIV BR H1 H2 H3 H4 BLOCKQUOTE PRE CODE STRONG B EM I U S UL OL LI A SPAN MARK IMG HR TABLE THEAD TBODY TR TH TD'.split(' '));
+
+  // Rebuild pasted and backed-up documents with only the formatting we support.
+  function cleanDocument(source, keepImages = true) {
+    if (typeof source === 'string') {
+      const template = document.createElement('template');
+      template.innerHTML = source;
+      source = template.content;
+    }
+    const result = document.createElement('div');
+    function copy(nodes, onto) {
+      for (const node of nodes) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          onto.append(node.data);
+          continue;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE || /^(SCRIPT|STYLE|IFRAME|OBJECT|SVG|MATH|TEMPLATE)$/i.test(node.tagName)) continue;
+        if (!documentTags.has(node.tagName)) {
+          copy(node.childNodes, onto);
+          continue;
+        }
+        const element = document.createElement(node.tagName);
+        if (node.tagName === 'A') {
+          const href = safeLink(node.getAttribute('href') || '');
+          if (href) {
+            element.href = href;
+            element.target = '_blank';
+            element.rel = 'noopener noreferrer';
+          }
+        }
+        if (node.tagName === 'IMG') {
+          const refId = node.getAttribute('data-image-id');
+          const src = node.getAttribute('src') || '';
+          if (!keepImages || (!refId && !imageData(src))) continue;
+          element.alt = node.alt;
+          if (refId) element.dataset.imageId = refId;
+          else element.src = src;
+        }
+        if (node.tagName !== 'IMG') {
+          if (/^(normal|bold|[1-9]00)$/.test(node.style.fontWeight)) element.style.fontWeight = node.style.fontWeight;
+          if (node.style.backgroundColor && node.style.backgroundColor !== 'transparent') {
+            element.style.backgroundColor = node.style.backgroundColor;
+            element.style.color = '#231d12';
+          }
+        }
+        copy(node.childNodes, element);
+        onto.append(element);
+      }
+    }
+    copy(source.childNodes, result);
+    return result;
+  }
+
+  function appendReference(parent, ref) {
+    const section = document.createElement('blockquote');
+    const label = document.createElement(ref.type === 'bookmark' && safeLink(ref.url) ? 'a' : 'strong');
+    label.textContent = ref.title;
+    if (label.tagName === 'A') label.setAttribute('href', ref.url);
+    section.append(label);
+    if (ref.type === 'image') {
+      const image = document.createElement('img');
+      image.dataset.imageId = ref.imageId;
+      image.alt = ref.title || '参考图';
+      section.append(image);
+    }
+    if (ref.caption) {
+      const caption = document.createElement('p');
+      caption.textContent = ref.caption;
+      section.append(caption);
+    }
+    parent.append(section);
+  }
+
+  function normalize(value) {
+    const groupIds = new Set();
+    const groups = [];
+    for (const group of Array.isArray(value?.groups) ? value.groups : []) {
+      if (!text(group?.id) || groupIds.has(group.id) || !text(group.name).trim()) continue;
+      groupIds.add(group.id);
+      groups.push({ id: group.id, name: group.name.trim().slice(0, 60) });
+    }
+
+    const notes = [];
+    const noteIds = new Set();
+    for (const note of Array.isArray(value?.notes) ? value.notes : []) {
+      if (!text(note?.id) || noteIds.has(note.id)) continue;
+      noteIds.add(note.id);
+      const references = (Array.isArray(note.references) ? note.references : [])
+        .filter(ref => ref?.type === 'bookmark' || (ref?.type === 'image' && text(ref.imageId)))
+        .map(ref => ({
+          type: ref.type,
+          title: text(ref.title),
+          caption: text(ref.caption),
+          ...(ref.type === 'bookmark' ? { url: text(ref.url) } : { imageId: ref.imageId })
+        }));
+      const documentBody = cleanDocument(text(note.html));
+      if (typeof note.html !== 'string') {
+        if (text(note.body)) {
+          const paragraph = document.createElement('p');
+          paragraph.textContent = note.body;
+          documentBody.append(paragraph);
+        }
+        references.forEach(ref => appendReference(documentBody, ref));
+      }
+      notes.push({
+        id: note.id,
+        groupId: groupIds.has(note.groupId) ? note.groupId : legacyInbox,
+        title: text(note.title),
+        html: documentBody.innerHTML,
+        tags: Array.isArray(note.tags) ? tagsOf(note.tags.map(text).join(',')) : [],
+        pinned: Boolean(note.pinned),
+        updatedAt: Number.isFinite(note.updatedAt) ? note.updatedAt : 0
+      });
+    }
+    if (!groupIds.has(legacyInbox) && notes.some(note => note.groupId === legacyInbox)) {
+      let name = '未分类笔记';
+      let suffix = 2;
+      while (groups.some(group => group.name === name)) name = `未分类笔记 ${suffix++}`;
+      groups.unshift({ id: legacyInbox, name });
+    }
+    return { groups, notes };
+  }
+
+  function init({ getState, saveState }) {
+    const el = name => document.getElementById(`notebook${name}`);
+    const dialog = el('Dialog');
+    const capture = el('Capture');
+    const coverDialog = el('CoverDialog');
+    const coverName = el('CoverName');
+    const search = el('Search');
+    const title = el('Title');
+    const body = el('Body');
+    const move = el('Move');
+    const pin = el('Pin');
+    const status = el('SaveStatus');
+    const destination = el('Destination');
+    const captureBook = el('CaptureBook');
+    const tagInput = el('Tags');
+    const sourceSelect = el('Source');
+    const imageFile = el('ImageFile');
+    let groupFilter = '';
+    let tagFilter = '';
+    let selectedId = null;
+    let pendingReference = null;
+    let insertSources = [];
+    let editorRange = null;
+    let imageTarget = null;
+    let saveTimer;
+    let saveRequest = 0;
+    const searchText = new WeakMap();
+
+    const data = () => getState().notebook;
+    const selectedNote = () => data().notes.find(note => note.id === selectedId);
+
+    function sortedNotes() {
+      return [...data().notes].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt);
+    }
+
+    function noteButton(note, open, snippet, showDate = false) {
+      const button = document.createElement('button');
+      button.className = 'btn notebook-note-button';
+      const label = document.createElement('span');
+      label.className = 'notebook-note-label';
+      label.innerHTML = '<svg class="notebook-icon" aria-hidden="true"><use href="#nb-icon-note"/></svg>';
+      label.append(`${note.pinned ? '• ' : ''}${titleOf(note)}`);
+      button.append(label);
+      if (snippet) {
+        const detail = document.createElement('small');
+        detail.textContent = snippet;
+        button.append(detail);
+      }
+      if (showDate && note.updatedAt) {
+        const date = document.createElement('small');
+        date.textContent = new Date(note.updatedAt).toLocaleDateString('zh-CN');
+        button.append(date);
+      }
+      button.onclick = open;
+      return button;
+    }
+
+    function renderSummary() {
+      const counts = new Map();
+      for (const note of data().notes) counts.set(note.groupId, (counts.get(note.groupId) || 0) + 1);
+      const covers = data().groups.map((book, index) => {
+        const item = document.createElement('div');
+        item.className = 'notebook-shelf-item';
+        const cover = document.createElement('button');
+        cover.className = `notebook-cover notebook-cover-${index % 6}`;
+        cover.setAttribute('aria-label', `打开笔记本：${book.name}`);
+        cover.onclick = () => openNotebook(book.id);
+        const label = document.createElement('button');
+        label.className = 'notebook-cover-label';
+        label.textContent = book.name;
+        label.title = '双击修改名称';
+        label.setAttribute('aria-label', `修改笔记本名称：${book.name}`);
+        label.ondblclick = () => renameCover(book, label);
+        label.onclick = event => { if (event.detail === 0) renameCover(book, label); };
+        const name = document.createElement('span');
+        name.className = 'notebook-shelf-name';
+        name.textContent = `${book.name} · ${counts.get(book.id) || 0} 篇`;
+        item.append(cover, label, name);
+        return item;
+      });
+      const add = document.createElement('button');
+      add.className = 'notebook-cover-add';
+      const plus = document.createElement('span');
+      plus.textContent = '＋';
+      plus.setAttribute('aria-hidden', 'true');
+      add.append(plus, '新建笔记本');
+      add.onclick = () => openCoverForm();
+      el('Summary').replaceChildren(...covers, add);
+    }
+
+    function openCoverForm() {
+      coverName.value = '';
+      coverName.setCustomValidity('');
+      coverDialog.showModal();
+      coverName.focus();
+    }
+
+    function renameCover(book, label) {
+      const input = document.createElement('input');
+      input.className = 'notebook-cover-label notebook-cover-input';
+      input.setAttribute('aria-label', '笔记本名称');
+      input.maxLength = 60;
+      input.value = book.name;
+      label.replaceWith(input);
+      input.focus();
+      input.select();
+      function finish(keep, refocus = false) {
+        if (!input.isConnected) return;
+        const name = input.value.trim();
+        input.replaceWith(label);
+        if (keep && !notebookNameError(name, book.id) && name !== book.name) {
+          book.name = name;
+          save();
+          label.textContent = name;
+          label.setAttribute('aria-label', `修改笔记本名称：${name}`);
+          const item = label.parentElement;
+          item.querySelector('.notebook-cover').setAttribute('aria-label', `打开笔记本：${name}`);
+          const count = data().notes.filter(note => note.groupId === book.id).length;
+          item.querySelector('.notebook-shelf-name').textContent = `${name} · ${count} 篇`;
+        }
+        if (refocus) label.focus();
+      }
+      input.onblur = () => finish(true);
+      input.oninput = () => input.setCustomValidity('');
+      input.onkeydown = event => {
+        if (event.isComposing) return;
+        if (event.key === 'Escape') finish(false, true);
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        const error = notebookNameError(input.value.trim(), book.id);
+        if (error) {
+          input.setCustomValidity(error);
+          input.reportValidity();
+        } else finish(true, true);
+      };
+    }
+
+    function notebookNameError(name, currentId) {
+      if (!name) return '请输入笔记本名称。';
+      if (data().groups.some(group => group.id !== currentId && group.name === name)) {
+        return '已有同名笔记本，请换一个名称。';
+      }
+      return '';
+    }
+
+    function navigationButton(label, active, action) {
+      const button = document.createElement('button');
+      button.className = 'btn notebook-note-button';
+      button.textContent = label;
+      button.setAttribute('aria-pressed', String(active));
+      button.onclick = action;
+      return button;
+    }
+
+    const bookOptions = () => data().groups.map(group => new Option(group.name, group.id));
+
+    function renderTags() {
+      const tags = [...new Set(data().notes.filter(note => note.groupId === groupFilter).flatMap(note => note.tags))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+      if (!tags.includes(tagFilter)) tagFilter = '';
+      el('TagFilter').replaceChildren(...(tags.length ? tags.map(tag => navigationButton(`#${tag}`, tag === tagFilter, () => {
+        tagFilter = tagFilter === tag ? '' : tag;
+        renderTags();
+        selectNote(matchingNotes()[0]?.note);
+      })) : ['还没有标签']));
+    }
+
+    function matchingNotes() {
+      const query = search.value.trim().toLowerCase();
+      const results = [];
+      for (const note of sortedNotes()) {
+        if (note.groupId !== groupFilter || (tagFilter && !note.tags.includes(tagFilter))) continue;
+        if (!searchText.has(note)) {
+          const content = cleanDocument(note.html);
+          const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+          let summary = '';
+          let previousBlock;
+          while (walker.nextNode()) {
+            const node = walker.currentNode;
+            const block = node.parentElement.closest('p,div,li,blockquote,h1,h2,h3,h4,td,th');
+            if (summary && (block !== previousBlock || node.previousSibling?.nodeName === 'BR')) summary += ' ';
+            summary += node.data;
+            previousBlock = block;
+          }
+          searchText.set(note, [summary.replace(/\s+/g, ' ').trim(), ...Array.from(content.querySelectorAll('a[href], img'), item => item.getAttribute('href') || item.alt)]);
+        }
+        const fields = searchText.get(note);
+        let snippet = fields[0].slice(0, 85) || fields[1] || '空白笔记';
+        if (query) {
+          const match = [titleOf(note), ...fields, ...note.tags.map(tag => `#${tag}`)].find(field => field.toLowerCase().includes(query));
+          if (!match) continue;
+          const index = match.toLowerCase().indexOf(query);
+          const start = Math.max(0, index - 22);
+          const end = index + query.length + 32;
+          snippet = `${start ? '…' : ''}${match.slice(start, end).replace(/\s+/g, ' ')}${end < match.length ? '…' : ''}`;
+        }
+        results.push({ note, snippet });
+      }
+      return results;
+    }
+
+    function renderList() {
+      const buttons = matchingNotes().map(({ note, snippet }) => {
+        const button = noteButton(note, () => selectNote(note), snippet, true);
+        button.setAttribute('aria-current', note.id === selectedId ? 'true' : 'false');
+        return button;
+      });
+      el('List').replaceChildren(...(buttons.length ? buttons : [search.value.trim() || tagFilter ? '没有找到匹配的笔记。' : '这个笔记本还没有笔记。']));
+    }
+
+    async function save() {
+      clearTimeout(saveTimer);
+      saveTimer = undefined;
+      const request = ++saveRequest;
+      status.textContent = '正在保存…';
+      const saved = await saveState();
+      if (request === saveRequest) status.textContent = saved ? '已保存到此浏览器' : '未保存，请导出备份';
+    }
+
+    function flush() {
+      if (saveTimer !== undefined) save();
+    }
+
+    function update(note, delayed = false) {
+      note.updatedAt = Date.now();
+      if (delayed) {
+        saveRequest++;
+        status.textContent = '正在保存…';
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(save, 250);
+      } else {
+        save();
+      }
+      renderList();
+      renderSummary();
+    }
+
+    function hydrateImages() {
+      for (const image of body.querySelectorAll('img[data-image-id]:not([src])')) {
+        const source = getState().refImages.find(item => item.id === image.dataset.imageId)?.src;
+        if (source && (safeLink(source) || imageData(source))) image.src = source;
+        else image.title = '原图已从画板移除';
+      }
+    }
+
+    function captureRange() {
+      const selection = window.getSelection();
+      if (selection.rangeCount && body.contains(selection.getRangeAt(0).commonAncestorContainer)) {
+        editorRange = selection.getRangeAt(0).cloneRange();
+      }
+    }
+
+    function focusEditor(range = editorRange) {
+      body.focus();
+      const selection = window.getSelection();
+      if (!range || !body.contains(range.commonAncestorContainer)) {
+        range = document.createRange();
+        range.selectNodeContents(body);
+        range.collapse(false);
+      }
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+
+    function saveDocument() {
+      const note = selectedNote();
+      if (!note) return;
+      const html = cleanDocument(body).innerHTML;
+      if (html === note.html) return;
+      note.html = html;
+      searchText.delete(note);
+      update(note, true);
+    }
+
+    function insertDocument(html, range = editorRange) {
+      focusEditor(range);
+      document.execCommand('insertHTML', false, html);
+      hydrateImages();
+      captureRange();
+      saveDocument();
+    }
+
+    function insertImageFile(file, note, range) {
+      if (!file) return;
+      if (file.size > 1024 * 1024 || !/^image\/(png|jpeg|webp|gif|avif)$/i.test(file.type)) {
+        status.textContent = '请选择 1 MB 以内的 PNG、JPEG、WebP、GIF 或 AVIF 图片';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (!dialog.open || selectedNote() !== note || !imageData(reader.result)) return;
+        const image = document.createElement('img');
+        image.src = reader.result;
+        image.alt = file.name || '截图';
+        insertDocument(image.outerHTML, range);
+      };
+      reader.onerror = () => { status.textContent = '图片读取失败'; };
+      reader.readAsDataURL(file);
+    }
+
+    function selectNote(note) {
+      flush();
+      selectedId = note?.id ?? null;
+      editorRange = null;
+      el('Fields').hidden = !note;
+      el('Empty').hidden = Boolean(note);
+      renderList();
+      if (!note) return;
+      title.value = note.title;
+      body.replaceChildren(...cleanDocument(note.html).childNodes);
+      hydrateImages();
+      tagInput.value = note.tags.join('，');
+      move.value = note.groupId;
+      pin.textContent = note.pinned ? '取消置顶' : '置顶';
+      pin.setAttribute('aria-pressed', String(note.pinned));
+    }
+
+    function openNotebook(groupId, note) {
+      const book = data().groups.find(group => group.id === groupId);
+      if (!book) return;
+      search.value = '';
+      groupFilter = groupId;
+      tagFilter = '';
+      el('Heading').textContent = book.name;
+      move.replaceChildren(...bookOptions());
+      renderTags();
+      if (!dialog.open) dialog.showModal();
+      selectNote(note || matchingNotes()[0]?.note);
+    }
+
+    function createNote(groupId, title = '') {
+      const note = { id: newId(), groupId, title, html: '', tags: [], pinned: false, updatedAt: Date.now() };
+      data().notes.push(note);
+      return note;
+    }
+
+    function newNote(groupId) {
+      const note = createNote(groupId);
+      openNotebook(note.groupId, note);
+      update(note);
+      title.focus();
+    }
+
+    const bookmarkReference = bookmark => ({ type: 'bookmark', title: text(bookmark.title) || '书签', url: text(bookmark.url) });
+    const imageReference = image => ({ type: 'image', title: text(image.name) || '参考图', imageId: image.id });
+
+    function openCapture(reference = null) {
+      pendingReference = reference;
+      el('CaptureHeading').textContent = reference ? '加入笔记' : '在正文中插入资料';
+      el('CaptureSubmit').textContent = reference ? '加入笔记' : '插入正文';
+      el('CaptureSource').textContent = reference?.title || '';
+      el('Caption').value = '';
+      el('DestinationField').hidden = !reference;
+      el('SourceField').hidden = Boolean(reference);
+      if (!reference) {
+        insertSources = [...getState().bookmarks.map(bookmarkReference), ...getState().refImages.map(imageReference)];
+        sourceSelect.replaceChildren(...insertSources.map((item, index) => new Option(
+          `${item.type === 'bookmark' ? '书签' : '画板图'} · ${item.title}`, String(index)
+        )));
+        if (!insertSources.length) sourceSelect.add(new Option('还没有书签或画板图片', ''));
+      }
+      el('CaptureSubmit').disabled = reference ? !data().groups.length : !insertSources.length;
+      if (reference) {
+        captureBook.replaceChildren(...bookOptions());
+        if (!data().groups.length) captureBook.add(new Option('请先在书架新建笔记本', ''));
+        captureBook.disabled = !data().groups.length;
+        renderCaptureNotes();
+      }
+      capture.showModal();
+    }
+
+    function renderCaptureNotes() {
+      destination.replaceChildren(new Option('＋ 新建笔记', ''), ...sortedNotes()
+        .filter(note => note.groupId === captureBook.value)
+        .map(note => new Option(titleOf(note), note.id)));
+      destination.disabled = !captureBook.value;
+    }
+
+    captureBook.onchange = renderCaptureNotes;
+    coverName.oninput = () => coverName.setCustomValidity('');
+    el('CancelCover').onclick = () => coverDialog.close();
+    el('CoverForm').onsubmit = event => {
+      event.preventDefault();
+      const name = coverName.value.trim();
+      const error = notebookNameError(name);
+      if (error) {
+        coverName.setCustomValidity(error);
+        coverName.reportValidity();
+        return;
+      }
+      data().groups.push({ id: newId(), name });
+      save();
+      coverDialog.close();
+      renderSummary();
+      const index = data().groups.length - 1;
+      el('Summary').children[index]?.querySelector('.notebook-cover')?.focus();
+    };
+    el('New').onclick = () => newNote(groupFilter);
+    search.oninput = renderList;
+    title.oninput = () => {
+      const note = selectedNote();
+      note.title = title.value;
+      update(note, true);
+    };
+    body.oninput = saveDocument;
+    body.onblur = captureRange;
+    document.addEventListener('selectionchange', captureRange);
+    body.onpaste = event => {
+      event.preventDefault();
+      captureRange();
+      const clipboard = event.clipboardData;
+      if (!clipboard) return;
+      const image = Array.from(clipboard.files).find(file => file.type.startsWith('image/'));
+      if (image) {
+        insertImageFile(image, selectedNote(), editorRange);
+        return;
+      }
+      const html = clipboard.getData('text/html');
+      if (html) insertDocument(cleanDocument(html, false).innerHTML);
+      else document.execCommand('insertText', false, clipboard.getData('text/plain'));
+      saveDocument();
+    };
+    body.ondrop = event => event.preventDefault();
+    body.onclick = event => {
+      const link = event.target.closest('a[href]');
+      if (link && (event.ctrlKey || event.metaKey)) window.open(link.href, '_blank', 'noopener,noreferrer');
+    };
+    el('Toolbar').onmousedown = event => {
+      if (event.target.closest('button')) event.preventDefault();
+    };
+    el('Toolbar').onclick = event => {
+      const button = event.target.closest('[data-format]');
+      if (!button) return;
+      focusEditor();
+      document.execCommand(button.dataset.format, false, button.dataset.value ?? null);
+      captureRange();
+      saveDocument();
+    };
+    el('Link').onclick = () => {
+      const url = window.prompt('输入链接地址（https:// 或 http://）');
+      if (url === null) return;
+      const href = safeLink(url.trim());
+      if (!href) {
+        status.textContent = '请输入有效的 http:// 或 https:// 链接';
+        return;
+      }
+      focusEditor();
+      if (window.getSelection().isCollapsed) {
+        const link = document.createElement('a');
+        link.href = href;
+        link.textContent = href;
+        insertDocument(link.outerHTML);
+      } else {
+        document.execCommand('createLink', false, href);
+        saveDocument();
+      }
+    };
+    el('InsertSource').onclick = () => { captureRange(); openCapture(); };
+    el('InsertImage').onclick = () => {
+      captureRange();
+      imageTarget = { note: selectedNote(), range: editorRange };
+      imageFile.click();
+    };
+    imageFile.onchange = () => {
+      if (imageTarget) insertImageFile(imageFile.files[0], imageTarget.note, imageTarget.range);
+      imageFile.value = '';
+    };
+    tagInput.oninput = () => {
+      const note = selectedNote();
+      note.tags = tagsOf(tagInput.value);
+      renderTags();
+      update(note, true);
+    };
+    tagInput.onblur = () => { if (selectedNote()) tagInput.value = selectedNote().tags.join('，'); };
+    move.onchange = () => {
+      const note = selectedNote();
+      note.groupId = move.value;
+      update(note);
+      openNotebook(note.groupId, note);
+    };
+    pin.onclick = () => {
+      const note = selectedNote();
+      note.pinned = !note.pinned;
+      pin.textContent = note.pinned ? '取消置顶' : '置顶';
+      pin.setAttribute('aria-pressed', String(note.pinned));
+      update(note);
+    };
+    el('Delete').onclick = () => {
+      const note = selectedNote();
+      if (!confirm(`确定删除「${titleOf(note)}」吗？`)) return;
+      data().notes = data().notes.filter(item => item !== note);
+      save();
+      renderTags();
+      selectNote(null);
+      renderSummary();
+    };
+    el('CancelCapture').onclick = () => capture.close();
+    el('CaptureForm').onsubmit = event => {
+      event.preventDefault();
+      const source = pendingReference || insertSources[Number(sourceSelect.value)];
+      if (!source || (pendingReference && !data().groups.some(group => group.id === captureBook.value))) return;
+      const fragment = document.createElement('div');
+      appendReference(fragment, { ...source, caption: el('Caption').value.trim() });
+      const html = cleanDocument(fragment).innerHTML;
+      capture.close();
+      if (!pendingReference) {
+        insertDocument(`${html}<p><br></p>`);
+        return;
+      }
+      const target = data().notes.find(item => item.id === destination.value && item.groupId === captureBook.value)
+        || createNote(captureBook.value, source.title);
+      target.html += html;
+      searchText.delete(target);
+      openNotebook(target.groupId, target);
+      update(target);
+    };
+    dialog.addEventListener('close', flush);
+    window.addEventListener('pagehide', flush);
+
+    renderSummary();
+    return {
+      renderSummary,
+      reset() {
+        saveRequest++;
+        clearTimeout(saveTimer);
+        saveTimer = undefined;
+        selectedId = null;
+        pendingReference = null;
+        status.textContent = '';
+      },
+      addBookmark(bookmark) {
+        openCapture(bookmarkReference(bookmark));
+      },
+      addImage(image) {
+        openCapture(imageReference(image));
+      }
+    };
+  }
+
+  return { init, normalize };
+})();

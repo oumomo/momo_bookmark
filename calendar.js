@@ -329,5 +329,5 @@
   window.addEventListener('pagehide',commit);
   document.addEventListener('visibilitychange', () => { if (document.hidden) commit(); });
   window.renderCalendar = () => { commit(); state.calendar = normalizeCalendar(state.calendar); render(); };
-  window.renderCalendar();
+  dashboardReady.then(window.renderCalendar);
 })();
