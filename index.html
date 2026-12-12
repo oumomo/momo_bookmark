@@ -292,8 +292,11 @@
     .weather-actions button { border:1px solid var(--border); border-radius:7px; padding:5px 8px; background:var(--surface); color:var(--text); cursor:pointer; font-size:11px; }
 
     /* MapCrunch 嵌入区域 */
-    .mapcrunch-frame-wrap { position: relative; min-height: 620px; background: var(--surface); }
-    .mapcrunch-frame { display: block; width: 100%; height: 620px; border: 0; background: #fff; }
+    .mapcrunch-frame-wrap { position: relative; background: var(--surface); }
+    .mapcrunch-frame { display: block; width: 100%; height: var(--mapcrunch-height, 620px); border: 0; background: #fff; }
+    .mapcrunch-frame-wrap:has(.widget-height-resizer.resizing) .mapcrunch-frame { pointer-events: none; }
+    #mapCrunchHeightResizer { touch-action: none; user-select: none; border-radius: 0; }
+    #mapCrunchHeightResizer.resizing::after { content: ""; position: fixed; inset: 0; z-index: 501; cursor: ns-resize; }
     .mapcrunch-fallback { padding: 14px 16px; color: var(--text-secondary); font-size: 12px; }
     .mapcrunch-fallback a { color: var(--primary); font-weight: 600; }
     .daily-art-image { display:block; width:100%; max-height:330px; object-fit:contain; background:var(--surface); border-radius:8px; margin:10px 0 14px; }
@@ -301,7 +304,7 @@
     .daily-art-title { font-size:17px; margin:0 0 6px; }
     .daily-art-description { font-size:13px; line-height:1.8; margin:12px 0; }
     .daily-art-credit a { color:var(--primary); }
-    @media (max-width: 600px) { .mapcrunch-frame-wrap, .mapcrunch-frame { min-height: 520px; height: 520px; } }
+    @media (max-width: 600px) { .mapcrunch-frame { height: var(--mapcrunch-height, 520px); } }
 
     /* 悬浮像素小人：可拖动，角色本身只做轻微呼吸。 */
     .pixel-companion {
@@ -640,7 +643,7 @@
       outline-offset: -4px;
     }
 
-    .pureref-height-resizer {
+    .widget-height-resizer {
       width: 100%;
       height: 18px;
       border: 1px solid var(--border);
@@ -657,8 +660,9 @@
       transition: background 0.15s, color 0.15s;
     }
 
-    .pureref-height-resizer:hover,
-    .pureref-height-resizer.resizing {
+    .widget-height-resizer:hover,
+    .widget-height-resizer:focus-visible,
+    .widget-height-resizer.resizing {
       background: var(--surface-hover);
       color: var(--primary);
     }
@@ -1449,7 +1453,7 @@
             <div style="font-size:12px;opacity:0.8;">提示：大量高清大图建议优先用图片链接或及时导出 JSON 备份</div>
           </div>
         </div>
-        <div class="pureref-height-resizer" id="pureRefHeightResizer" title="按住上下拖动调节画板高度">
+        <div class="widget-height-resizer" id="pureRefHeightResizer" title="按住上下拖动调节画板高度">
           ⋯ 上下拖动调节画板高度 ⋯
         </div>
       </div>
@@ -1529,7 +1533,8 @@
       </div>
       <div class="widget-body" style="padding:0;">
         <div class="mapcrunch-frame-wrap">
-          <iframe class="mapcrunch-frame" src="https://www.mapcrunch.com/" title="MapCrunch 随机街景" loading="lazy" allowfullscreen></iframe>
+          <iframe class="mapcrunch-frame" id="mapCrunchFrame" src="https://www.mapcrunch.com/" title="MapCrunch 随机街景" loading="lazy" allowfullscreen></iframe>
+          <div class="widget-height-resizer" id="mapCrunchHeightResizer" role="separator" tabindex="0" aria-label="调整街景窗口高度" aria-controls="mapCrunchFrame" title="上下拖动调整高度；双击恢复默认高度">⋯ 上下拖动调节街景高度 ⋯</div>
           <div class="mapcrunch-fallback">如果当前浏览器阻止网站嵌入，请点击右上角「新窗口打开」访问 MapCrunch。</div>
         </div>
       </div>
@@ -1814,6 +1819,8 @@
     const MAX_CANVAS_HEIGHT = 1400;
 
     const LAYOUT_VERSION = 3;
+    const MIN_MAPCRUNCH_HEIGHT = 260;
+    const MAX_MAPCRUNCH_HEIGHT = 1400;
     const DEFAULT_STATE = {
       categories: ['常用', '设计灵感', '效率工具', '开发资源', '影音阅读'],
       bookmarks: [
@@ -1918,6 +1925,7 @@
         bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks.map(normalizeBookmark) : base.bookmarks.map(normalizeBookmark),
         calendar: normalizeCalendar(parsed.calendar),
         refImages: Array.isArray(parsed.refImages) ? parsed.refImages : [],
+        mapCrunchHeight: Number.isFinite(parsed.mapCrunchHeight) ? clampMapCrunchHeight(parsed.mapCrunchHeight) : null,
         canvasView: {
           panX: Number(parsed.canvasView?.panX) || 0,
           panY: Number(parsed.canvasView?.panY) || 0,
@@ -1998,6 +2006,10 @@
 
     function saveLayoutState() {
       return saveState();
+    }
+
+    function clampMapCrunchHeight(height) {
+      return Math.min(MAX_MAPCRUNCH_HEIGHT, Math.max(MIN_MAPCRUNCH_HEIGHT, Math.round(height)));
     }
 
     function setStorageStatus(message) {
@@ -2143,6 +2155,64 @@
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[m]));
     }
+
+    /* ================= 街景窗口高度 ================= */
+    const mapCrunchFrame = document.getElementById('mapCrunchFrame');
+    const mapCrunchResizer = document.getElementById('mapCrunchHeightResizer');
+    const mapCrunchMobile = matchMedia('(max-width: 600px)');
+    let mapCrunchDrag = null;
+
+    function applyMapCrunchHeight(height = state.mapCrunchHeight) {
+      mapCrunchFrame.style.setProperty('--mapcrunch-height', height === null ? '' : `${height}px`);
+      const visibleHeight = height ?? (mapCrunchMobile.matches ? 520 : 620);
+      mapCrunchResizer.setAttribute('aria-valuenow', visibleHeight);
+      mapCrunchResizer.setAttribute('aria-valuetext', `${visibleHeight} 像素`);
+    }
+
+    function saveMapCrunchHeight(height) {
+      applyMapCrunchHeight(height);
+      if (state.mapCrunchHeight === height) return;
+      state.mapCrunchHeight = height;
+      saveState();
+    }
+
+    mapCrunchResizer.setAttribute('aria-valuemin', MIN_MAPCRUNCH_HEIGHT);
+    mapCrunchResizer.setAttribute('aria-valuemax', MAX_MAPCRUNCH_HEIGHT);
+    mapCrunchMobile.addEventListener('change', () => {
+      if (state && !mapCrunchDrag) applyMapCrunchHeight();
+    });
+    mapCrunchResizer.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || mapCrunchDrag) return;
+      event.preventDefault();
+      mapCrunchResizer.focus({ preventScroll: true });
+      mapCrunchResizer.setPointerCapture(event.pointerId);
+      mapCrunchResizer.classList.add('resizing');
+      mapCrunchDrag = { id: event.pointerId, y: event.clientY, height: mapCrunchFrame.offsetHeight };
+    });
+    mapCrunchResizer.addEventListener('pointermove', event => {
+      if (mapCrunchDrag?.id !== event.pointerId) return;
+      applyMapCrunchHeight(clampMapCrunchHeight(mapCrunchDrag.height + event.clientY - mapCrunchDrag.y));
+    });
+    function finishMapCrunchResize(event) {
+      if (mapCrunchDrag?.id !== event.pointerId) return;
+      const drag = mapCrunchDrag;
+      mapCrunchDrag = null;
+      mapCrunchResizer.classList.remove('resizing');
+      if (event.type === 'pointerup' && event.clientY !== drag.y) {
+        saveMapCrunchHeight(clampMapCrunchHeight(drag.height + event.clientY - drag.y));
+      } else applyMapCrunchHeight();
+    }
+    for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      mapCrunchResizer.addEventListener(event, finishMapCrunchResize);
+    }
+    mapCrunchResizer.addEventListener('dblclick', () => saveMapCrunchHeight(null));
+    mapCrunchResizer.addEventListener('keydown', event => {
+      const height = mapCrunchFrame.offsetHeight;
+      const next = { ArrowUp: height - 20, ArrowDown: height + 20, Home: MIN_MAPCRUNCH_HEIGHT, End: MAX_MAPCRUNCH_HEIGHT };
+      if (!Object.hasOwn(next, event.key)) return;
+      event.preventDefault();
+      saveMapCrunchHeight(clampMapCrunchHeight(next[event.key]));
+    });
 
     /* ================= 仪表盘布局与模块拖拽 ================= */
     function applyLayout() {
@@ -3615,6 +3685,7 @@
           renderRefCanvas();
           renderTodos();
           renderNotes();
+          applyMapCrunchHeight();
           notebook.renderSummary();
           window.renderCalendar?.();
           backupModal.close();
@@ -3668,6 +3739,7 @@
       renderBookmarksView();
       renderRefCanvas();
       renderTodos();
+      applyMapCrunchHeight();
       renderTimer();
       document.body.inert = false;
     }
