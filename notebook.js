@@ -412,8 +412,8 @@ const Notebook = (() => {
 
     function insertImageFile(file, note, range) {
       if (!file) return;
-      if (file.size > 1024 * 1024 || !/^image\/(png|jpeg|webp|gif|avif)$/i.test(file.type)) {
-        status.textContent = '请选择 1 MB 以内的 PNG、JPEG、WebP、GIF 或 AVIF 图片';
+      if (!/^image\/(png|jpeg|webp|gif|avif)$/i.test(file.type)) {
+        status.textContent = '请选择 PNG、JPEG、WebP、GIF 或 AVIF 图片';
         return;
       }
       const reader = new FileReader();
