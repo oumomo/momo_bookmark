@@ -83,14 +83,71 @@
 
 .notebook-shelf {
   display: grid;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.notebook-shelf-group {
+  min-width: 0;
+}
+
+.notebook-shelf-group + .notebook-shelf-group {
+  padding-top: 16px;
+  border-top: 1px dashed var(--border);
+}
+
+.notebook-shelf-group.notebook-shelf-drop-target {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+.notebook-shelf-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.notebook-shelf-group-header h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.notebook-shelf-covers {
+  display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 160px));
   gap: 22px 18px;
-  margin-top: 16px;
 }
 
 .notebook-shelf-item {
   position: relative;
   min-width: 0;
+}
+
+.notebook-shelf-item-dragging {
+  opacity: .55;
+}
+
+.notebook-shelf-item.notebook-shelf-drop-target::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--primary);
+  pointer-events: none;
+}
+
+.notebook-shelf-item[data-drop-placement="before"]::after {
+  left: -6px;
+}
+
+.notebook-shelf-item[data-drop-placement="after"]::after {
+  right: -6px;
 }
 
 .notebook-cover, .notebook-cover-add {
@@ -112,6 +169,10 @@
   border-left: 8px solid var(--cover-spine);
   background: var(--cover-pattern), var(--cover-color);
   box-shadow: inset 0 -4px #1e17171c, 0 2px 4px #19131424;
+}
+
+.notebook-cover[draggable="true"] {
+  cursor: grab;
 }
 
 .notebook-cover-1 {
@@ -177,6 +238,17 @@
   padding: 6px 3px 0;
   text-align: center;
   overflow-wrap: anywhere;
+}
+
+.notebook-shelf-move {
+  width: 100%;
+  margin-top: 6px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: inherit;
 }
 
 .notebook-cover-input {

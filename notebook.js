@@ -80,12 +80,29 @@ const Notebook = (() => {
   }
 
   function normalize(value) {
+    const shelfGroups = [];
+    const shelfGroupIds = new Set();
+    for (const shelfGroup of Array.isArray(value?.shelfGroups) ? value.shelfGroups : []) {
+      const name = text(shelfGroup?.name).trim().slice(0, 60);
+      if (!name || !text(shelfGroup.id) || shelfGroupIds.has(shelfGroup.id)) continue;
+      shelfGroupIds.add(shelfGroup.id);
+      shelfGroups.push({ id: shelfGroup.id, name });
+    }
+    if (!shelfGroups.length) {
+      shelfGroups.push({ id: 'personal', name: '个人笔记本组' }, { id: 'study', name: '学习笔记本组' });
+      for (const group of shelfGroups) shelfGroupIds.add(group.id);
+    }
+    const defaultShelfGroupId = shelfGroups[0].id;
     const groupIds = new Set();
     const groups = [];
     for (const group of Array.isArray(value?.groups) ? value.groups : []) {
       if (!text(group?.id) || groupIds.has(group.id) || !text(group.name).trim()) continue;
       groupIds.add(group.id);
-      groups.push({ id: group.id, name: group.name.trim().slice(0, 60) });
+      groups.push({
+        id: group.id,
+        name: group.name.trim().slice(0, 60),
+        shelfGroupId: shelfGroupIds.has(group.shelfGroupId) ? group.shelfGroupId : defaultShelfGroupId
+      });
     }
 
     const notes = [];
@@ -124,9 +141,9 @@ const Notebook = (() => {
       let name = '未分类笔记';
       let suffix = 2;
       while (groups.some(group => group.name === name)) name = `未分类笔记 ${suffix++}`;
-      groups.unshift({ id: legacyInbox, name });
+      groups.unshift({ id: legacyInbox, name, shelfGroupId: defaultShelfGroupId });
     }
-    return { groups, notes };
+    return { shelfGroups, groups, notes };
   }
 
   function init({ getState, saveState }) {
@@ -135,6 +152,8 @@ const Notebook = (() => {
     const capture = el('Capture');
     const coverDialog = el('CoverDialog');
     const coverName = el('CoverName');
+    const shelfGroupDialog = el('ShelfGroupDialog');
+    const shelfGroupName = el('ShelfGroupName');
     const search = el('Search');
     const title = el('Title');
     const body = el('Body');
@@ -146,13 +165,18 @@ const Notebook = (() => {
     const tagInput = el('Tags');
     const sourceSelect = el('Source');
     const imageFile = el('ImageFile');
+    const shelf = el('Summary');
     let groupFilter = '';
+    let coverShelfGroupId = '';
+    let editedShelfGroup = null;
     let tagFilter = '';
     let selectedId = null;
     let pendingReference = null;
     let insertSources = [];
     let editorRange = null;
     let imageTarget = null;
+    let draggedBook = null;
+    let shelfDropTarget = null;
     let saveTimer;
     let saveRequest = 0;
     const searchText = new WeakMap();
@@ -186,18 +210,81 @@ const Notebook = (() => {
       return button;
     }
 
-    function renderSummary() {
+    function setShelfDropTarget(target, placement = 'group') {
+      if (shelfDropTarget === target && target?.dataset.dropPlacement === placement) return;
+      shelfDropTarget?.classList.remove('notebook-shelf-drop-target');
+      shelfDropTarget?.removeAttribute('data-drop-placement');
+      shelfDropTarget = target;
+      if (!target) return;
+      target.classList.add('notebook-shelf-drop-target');
+      target.dataset.dropPlacement = placement;
+    }
+
+    function moveBookToShelfGroup(book, groupId, neighbor = null, placement = 'before') {
+      if (neighbor) {
+        const { groups } = data();
+        groups.splice(groups.indexOf(book), 1);
+        const index = groups.indexOf(neighbor) + (placement === 'after' ? 1 : 0);
+        groups.splice(index, 0, book);
+      }
+      book.shelfGroupId = groupId;
+      save();
+      renderSummary(book);
+    }
+
+    function renderSummary(focusBook = null) {
+      draggedBook = null;
+      setShelfDropTarget(null);
+      const { groups, notes, shelfGroups } = data();
       const counts = new Map();
-      for (const note of data().notes) counts.set(note.groupId, (counts.get(note.groupId) || 0) + 1);
-      const covers = data().groups.map((book, index) => {
+      for (const note of notes) counts.set(note.groupId, (counts.get(note.groupId) || 0) + 1);
+      let focusCover;
+      const covers = new Map(shelfGroups.map(group => [group.id, []]));
+      groups.forEach((book, index) => {
         const item = document.createElement('div');
         item.className = 'notebook-shelf-item';
         const cover = document.createElement('button');
         cover.className = `notebook-cover notebook-cover-${index % 6}`;
         cover.setAttribute('aria-label', `打开笔记本：${book.name}`);
         cover.onclick = () => openNotebook(book.id);
+        cover.draggable = groups.length > 1 || shelfGroups.length > 1;
+        if (cover.draggable) cover.title = '点击打开，拖动可调整顺序或换组';
+        item.ondragstart = event => {
+          event.stopPropagation();
+          draggedBook = book;
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData('application/x-momo-notebook', book.id);
+          item.classList.add('notebook-shelf-item-dragging');
+        };
+        item.ondragend = event => {
+          event.stopPropagation();
+          draggedBook = null;
+          setShelfDropTarget(null);
+          item.classList.remove('notebook-shelf-item-dragging');
+        };
+        const dropPlacement = event => {
+          const { left, width } = item.getBoundingClientRect();
+          return event.clientX < left + width / 2 ? 'before' : 'after';
+        };
+        item.ondragover = event => {
+          if (!draggedBook || draggedBook === book) return;
+          event.preventDefault();
+          event.stopPropagation();
+          event.dataTransfer.dropEffect = 'move';
+          setShelfDropTarget(item, dropPlacement(event));
+        };
+        item.ondragleave = event => {
+          if (item === shelfDropTarget && !item.contains(event.relatedTarget)) setShelfDropTarget(null);
+        };
+        item.ondrop = event => {
+          if (!draggedBook || draggedBook === book) return;
+          event.preventDefault();
+          event.stopPropagation();
+          moveBookToShelfGroup(draggedBook, book.shelfGroupId, book, dropPlacement(event));
+        };
         const label = document.createElement('button');
         label.className = 'notebook-cover-label';
+        label.draggable = cover.draggable;
         label.textContent = book.name;
         label.title = '双击修改名称';
         label.setAttribute('aria-label', `修改笔记本名称：${book.name}`);
@@ -206,24 +293,83 @@ const Notebook = (() => {
         const name = document.createElement('span');
         name.className = 'notebook-shelf-name';
         name.textContent = `${book.name} · ${counts.get(book.id) || 0} 篇`;
-        item.append(cover, label, name);
-        return item;
+        const moveBook = document.createElement('select');
+        moveBook.className = 'notebook-shelf-move';
+        moveBook.setAttribute('aria-label', `移动笔记本分组：${book.name}`);
+        moveBook.add(new Option('移到分组…', ''));
+        moveBook.options[0].disabled = true;
+        for (const group of shelfGroups) {
+          if (group.id !== book.shelfGroupId) moveBook.add(new Option(group.name, group.id));
+        }
+        moveBook.value = '';
+        moveBook.disabled = shelfGroups.length < 2;
+        moveBook.onchange = () => moveBookToShelfGroup(book, moveBook.value);
+        item.append(cover, label, name, moveBook);
+        covers.get(book.shelfGroupId).push(item);
+        if (book === focusBook) focusCover = cover;
       });
-      const add = document.createElement('button');
-      add.className = 'notebook-cover-add';
-      const plus = document.createElement('span');
-      plus.textContent = '＋';
-      plus.setAttribute('aria-hidden', 'true');
-      add.append(plus, '新建笔记本');
-      add.onclick = () => openCoverForm();
-      el('Summary').replaceChildren(...covers, add);
+      const sections = shelfGroups.map((group, index) => {
+        const section = document.createElement('section');
+        section.className = 'notebook-shelf-group';
+        section.ondragover = event => {
+          if (!draggedBook || draggedBook.shelfGroupId === group.id) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'move';
+          setShelfDropTarget(section);
+        };
+        section.ondragleave = event => {
+          if (section === shelfDropTarget && !section.contains(event.relatedTarget)) setShelfDropTarget(null);
+        };
+        section.ondrop = event => {
+          if (!draggedBook || draggedBook.shelfGroupId === group.id) return;
+          event.preventDefault();
+          event.stopPropagation();
+          moveBookToShelfGroup(draggedBook, group.id);
+        };
+        const header = document.createElement('div');
+        header.className = 'notebook-shelf-group-header';
+        const heading = document.createElement('h3');
+        heading.id = `notebookShelfGroupTitle-${index}`;
+        heading.textContent = group.name;
+        section.setAttribute('aria-labelledby', heading.id);
+        const rename = document.createElement('button');
+        rename.className = 'btn';
+        rename.textContent = '重命名分组';
+        rename.onclick = () => openShelfGroupForm(group);
+        header.append(heading, rename);
+        const row = document.createElement('div');
+        row.className = 'notebook-shelf-covers';
+        const add = document.createElement('button');
+        add.className = 'notebook-cover-add';
+        const plus = document.createElement('span');
+        plus.textContent = '＋';
+        plus.setAttribute('aria-hidden', 'true');
+        add.append(plus, '新建笔记本');
+        add.setAttribute('aria-label', `在${group.name}中新建笔记本`);
+        add.onclick = () => openCoverForm(group.id);
+        row.append(...covers.get(group.id), add);
+        section.append(header, row);
+        return section;
+      });
+      shelf.replaceChildren(...sections);
+      focusCover?.focus();
     }
 
-    function openCoverForm() {
+    function openCoverForm(shelfGroupId) {
+      coverShelfGroupId = shelfGroupId;
       coverName.value = '';
       coverName.setCustomValidity('');
       coverDialog.showModal();
       coverName.focus();
+    }
+
+    function openShelfGroupForm(group = null) {
+      editedShelfGroup = group;
+      el('ShelfGroupHeading').textContent = group ? '重命名笔记本分组' : '新建笔记本分组';
+      shelfGroupName.value = group?.name ?? '';
+      shelfGroupName.setCustomValidity('');
+      shelfGroupDialog.showModal();
+      shelfGroupName.select();
     }
 
     function renameCover(book, label) {
@@ -246,6 +392,7 @@ const Notebook = (() => {
           label.setAttribute('aria-label', `修改笔记本名称：${name}`);
           const item = label.parentElement;
           item.querySelector('.notebook-cover').setAttribute('aria-label', `打开笔记本：${name}`);
+          item.querySelector('.notebook-shelf-move').setAttribute('aria-label', `移动笔记本分组：${name}`);
           const count = data().notes.filter(note => note.groupId === book.id).length;
           item.querySelector('.notebook-shelf-name').textContent = `${name} · ${count} 篇`;
         }
@@ -283,7 +430,16 @@ const Notebook = (() => {
       return button;
     }
 
-    const bookOptions = () => data().groups.map(group => new Option(group.name, group.id));
+    function bookOptions() {
+      const { groups, shelfGroups } = data();
+      const sections = new Map(shelfGroups.map(group => {
+        const section = document.createElement('optgroup');
+        section.label = group.name;
+        return [group.id, section];
+      }));
+      for (const book of groups) sections.get(book.shelfGroupId).append(new Option(book.name, book.id));
+      return [...sections.values()].filter(section => section.children.length);
+    }
 
     function renderTags() {
       const tags = [...new Set(data().notes.filter(note => note.groupId === groupFilter).flatMap(note => note.tags))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
@@ -507,6 +663,25 @@ const Notebook = (() => {
     }
 
     captureBook.onchange = renderCaptureNotes;
+    el('AddShelfGroup').onclick = () => openShelfGroupForm();
+    el('CancelShelfGroup').onclick = () => shelfGroupDialog.close();
+    shelfGroupName.oninput = () => shelfGroupName.setCustomValidity('');
+    el('ShelfGroupForm').onsubmit = event => {
+      event.preventDefault();
+      const name = shelfGroupName.value.trim();
+      const duplicate = data().shelfGroups.some(group => group !== editedShelfGroup && group.name === name);
+      if (!name || duplicate) {
+        shelfGroupName.setCustomValidity(name ? '已有同名分组，请换一个名称。' : '请输入分组名称。');
+        shelfGroupName.reportValidity();
+        return;
+      }
+      if (editedShelfGroup) editedShelfGroup.name = name;
+      else data().shelfGroups.push({ id: newId(), name });
+      save();
+      shelfGroupDialog.close();
+      renderSummary();
+      el('AddShelfGroup').focus();
+    };
     coverName.oninput = () => coverName.setCustomValidity('');
     el('CancelCover').onclick = () => coverDialog.close();
     el('CoverForm').onsubmit = event => {
@@ -518,12 +693,11 @@ const Notebook = (() => {
         coverName.reportValidity();
         return;
       }
-      data().groups.push({ id: newId(), name });
+      const book = { id: newId(), name, shelfGroupId: coverShelfGroupId };
+      data().groups.push(book);
       save();
       coverDialog.close();
-      renderSummary();
-      const index = data().groups.length - 1;
-      el('Summary').children[index]?.querySelector('.notebook-cover')?.focus();
+      renderSummary(book);
     };
     el('New').onclick = () => newNote(groupFilter);
     search.oninput = renderList;

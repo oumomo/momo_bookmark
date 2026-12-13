@@ -1344,7 +1344,7 @@
       transform: translateX(-50%) translateY(0);
     }
   </style>
-  <link rel="stylesheet" href="notebook.css?v=6">
+  <link rel="stylesheet" href="notebook.css?v=11">
 </head>
 <body>
 
@@ -1560,7 +1560,8 @@
         </div>
       </div>
       <div class="widget-body">
-        <div class="notebook-shelf" id="notebookSummary" aria-label="笔记本封面"></div>
+        <button type="button" class="btn" id="notebookAddShelfGroup">＋ 新建分组</button>
+        <div class="notebook-shelf" id="notebookSummary" aria-label="笔记本分组"></div>
       </div>
     </section>
 
@@ -1609,6 +1610,14 @@
     <form id="notebookCoverForm">
       <div class="form-group"><label for="notebookCoverName">笔记本名称</label><input class="form-control" id="notebookCoverName" maxlength="60" required></div>
       <div class="modal-footer"><button class="btn btn-primary">保存</button><button class="btn" type="button" id="notebookCancelCover">取消</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="modal notebook-dialog notebook-capture" id="notebookShelfGroupDialog" aria-labelledby="notebookShelfGroupHeading">
+    <h3 id="notebookShelfGroupHeading">新建笔记本分组</h3>
+    <form id="notebookShelfGroupForm">
+      <div class="form-group"><label for="notebookShelfGroupName">分组名称</label><input class="form-control" id="notebookShelfGroupName" maxlength="60" required></div>
+      <div class="modal-footer"><button class="btn btn-primary">保存</button><button class="btn" type="button" id="notebookCancelShelfGroup">取消</button></div>
     </form>
   </dialog>
 
@@ -1791,7 +1800,7 @@
     <img class="pixel-sprite" src="./momo.png?v=D0E27144985F" data-awake-src="./momo.png?v=D0E27144985F" data-sleep-src="./momo_sleep.png" alt="像素小人" width="256" height="192" draggable="false" />
   </div>
 
-  <script src="notebook.js?v=7"></script>
+  <script src="notebook.js?v=11"></script>
   <script src="dashboard-storage.js?v=1"></script>
   <script>
     const STORAGE_KEY = 'custom_igoogle_dashboard_v3';
