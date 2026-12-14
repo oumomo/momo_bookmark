@@ -17,7 +17,22 @@ const Notebook = (() => {
   const imageData = value => /^data:image\/(?:png|jpeg|webp|gif|avif);base64,[a-z0-9+/=]+$/i.test(value);
   const pdfData = value => /^JVBERi[0-3][A-Za-z0-9+/]*={0,2}$/.test(value) && value.length % 4 === 0;
   const tagsOf = value => [...new Set(value.split(/[,，]/).map(tag => tag.trim().replace(/^#+\s*/, '')).filter(Boolean))];
-  const documentTags = new Set('P DIV BR H1 H2 H3 H4 BLOCKQUOTE PRE CODE STRONG B EM I U S UL OL LI A SPAN MARK IMG HR TABLE THEAD TBODY TR TH TD'.split(' '));
+  const documentTags = new Set('P DIV BR H1 H2 H3 H4 BLOCKQUOTE PRE CODE STRONG B EM I U S STRIKE UL OL LI A SPAN MARK IMG HR TABLE THEAD TBODY TR TH TD FONT'.split(' '));
+  const fontSizes = ['', '10px', '13px', '16px', '18px', '24px', '32px', '48px'];
+  const fontSizeKeywords = ['xx-small', 'x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', 'xxx-large'];
+  const paragraphBlocks = 'p,div,h1,h2,h3,h4,blockquote,pre,li,td,th';
+
+  function taskButton(checked) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.notebookTask = String(checked);
+    button.contentEditable = 'false';
+    button.setAttribute('role', 'checkbox');
+    button.setAttribute('aria-checked', String(checked));
+    button.setAttribute('aria-label', '待办事项');
+    button.textContent = checked ? '☑' : '☐';
+    return button;
+  }
 
   // Rebuild pasted and backed-up documents with only the formatting we support.
   function cleanDocument(source, keepAttachments = true) {
@@ -34,11 +49,15 @@ const Notebook = (() => {
           continue;
         }
         if (node.nodeType !== Node.ELEMENT_NODE || /^(SCRIPT|STYLE|IFRAME|OBJECT|SVG|MATH|TEMPLATE)$/i.test(node.tagName)) continue;
+        if (node.tagName === 'BUTTON' && node.hasAttribute('data-notebook-task')) {
+          onto.append(taskButton(node.dataset.notebookTask === 'true'));
+          continue;
+        }
         if (!documentTags.has(node.tagName)) {
           copy(node.childNodes, onto);
           continue;
         }
-        const element = document.createElement(node.tagName);
+        const element = document.createElement(node.tagName === 'FONT' ? 'span' : node.tagName);
         if (node.tagName === 'A') {
           const pdf = node.getAttribute('data-notebook-pdf');
           if (keepAttachments && pdf && pdfData(pdf)) {
@@ -70,6 +89,17 @@ const Notebook = (() => {
             element.style.backgroundColor = node.style.backgroundColor;
             element.style.color = '#231d12';
           }
+          element.style.color = node.style.color || node.getAttribute('color') || element.style.color;
+          element.style.fontFamily = node.style.fontFamily || node.getAttribute('face') || '';
+          const size = node.style.fontSize;
+          const keywordSize = fontSizeKeywords.indexOf(size);
+          element.style.fontSize = fontSizes[keywordSize] || size || fontSizes[Number(node.getAttribute('size'))] || '';
+          element.style.fontStyle = node.style.fontStyle;
+          element.style.textDecorationLine = node.style.textDecorationLine;
+          element.style.textAlign = node.style.textAlign || node.getAttribute('align') || '';
+          if (/^(1|1\.5|2|2\.5)$/.test(node.style.lineHeight)) element.style.lineHeight = node.style.lineHeight;
+          if (/^\d{1,3}px$/.test(node.style.marginInlineStart)) element.style.marginInlineStart = node.style.marginInlineStart;
+          if (/^\d{1,3}px$/.test(node.style.marginLeft)) element.style.marginLeft = node.style.marginLeft;
         }
         copy(node.childNodes, element);
         onto.append(element);
@@ -190,6 +220,7 @@ const Notebook = (() => {
     const tagInput = el('Tags');
     const sourceSelect = el('Source');
     const imageFile = el('ImageFile');
+    const pdfFile = el('PdfFile');
     const pdfPreview = el('PdfPreview');
     const pdfFrame = el('PdfFrame');
     const pdfDownload = el('PdfDownload');
@@ -203,6 +234,8 @@ const Notebook = (() => {
     let insertSources = [];
     let editorRange = null;
     let imageTarget = null;
+    let pdfTarget = null;
+    let copiedFormat = null;
     let draggedBook = null;
     let shelfDropTarget = null;
     let saveTimer;
@@ -596,6 +629,29 @@ const Notebook = (() => {
       saveDocument();
     }
 
+    function applyFormat(command, value = null) {
+      focusEditor();
+      document.execCommand('styleWithCSS', false, true);
+      document.execCommand(command, false, value);
+      captureRange();
+      saveDocument();
+    }
+
+    function setLineHeight(value) {
+      focusEditor();
+      const selection = window.getSelection();
+      let range = selection.getRangeAt(0);
+      let blocks = [...body.querySelectorAll(paragraphBlocks)].filter(block => range.intersectsNode(block));
+      if (!blocks.length) {
+        document.execCommand('formatBlock', false, 'p');
+        range = selection.getRangeAt(0);
+        blocks = [...body.querySelectorAll('p')].filter(block => range.intersectsNode(block));
+      }
+      for (const block of blocks) block.style.lineHeight = value;
+      captureRange();
+      saveDocument();
+    }
+
     function insertImageFile(file, note, range) {
       if (!file) return;
       if (!/^image\/(png|jpeg|webp|gif|avif)$/i.test(file.type)) {
@@ -628,6 +684,20 @@ const Notebook = (() => {
       attachment.contentEditable = 'false';
       attachment.textContent = file.name || '附件.pdf';
       return attachment;
+    }
+
+    async function insertPdfFiles(files, note, range) {
+      if (!files.length || !note) return;
+      const pdfs = files.filter(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
+      if (!pdfs.length) {
+        status.textContent = '请选择 PDF 文件';
+        return;
+      }
+      const results = await Promise.allSettled(pdfs.map(readPdfAttachment));
+      if (!dialog.open || selectedNote() !== note) return;
+      const attachments = results.filter(result => result.status === 'fulfilled').map(result => result.value);
+      if (attachments.length) insertDocument(attachments.map(link => `<p>${link.outerHTML}</p>`).join(''), range);
+      if (attachments.length !== files.length) status.textContent = attachments.length ? '部分文件未能作为 PDF 插入' : '无法读取 PDF，请检查文件';
     }
 
     function pdfDropRange(event) {
@@ -817,24 +887,21 @@ const Notebook = (() => {
       event.preventDefault();
       event.dataTransfer.dropEffect = 'copy';
     };
-    body.ondrop = async event => {
+    body.ondrop = event => {
       event.preventDefault();
       const files = Array.from(event.dataTransfer?.files || []);
-      const note = selectedNote();
-      if (!files.length || !note) return;
-      const pdfs = files.filter(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
-      if (!pdfs.length) {
-        status.textContent = '请拖入 PDF 文件';
-        return;
-      }
-      const range = pdfDropRange(event);
-      const results = await Promise.allSettled(pdfs.map(readPdfAttachment));
-      if (!dialog.open || selectedNote() !== note) return;
-      const attachments = results.filter(result => result.status === 'fulfilled').map(result => result.value);
-      if (attachments.length) insertDocument(attachments.map(link => `<p>${link.outerHTML}</p>`).join(''), range);
-      if (attachments.length !== files.length) status.textContent = attachments.length ? '部分文件未能作为 PDF 插入' : '无法读取 PDF，请检查文件';
+      insertPdfFiles(files, selectedNote(), pdfDropRange(event));
     };
     body.onclick = event => {
+      const task = event.target.closest('button[data-notebook-task]');
+      if (task) {
+        const checked = task.dataset.notebookTask !== 'true';
+        task.dataset.notebookTask = String(checked);
+        task.setAttribute('aria-checked', String(checked));
+        task.textContent = checked ? '☑' : '☐';
+        saveDocument();
+        return;
+      }
       const link = event.target.closest('a[href]');
       if (link?.hasAttribute('data-notebook-pdf')) {
         event.preventDefault();
@@ -847,10 +914,51 @@ const Notebook = (() => {
       if (event.target.closest('button')) event.preventDefault();
     };
     el('Toolbar').onclick = event => {
-      const button = event.target.closest('[data-format]');
+      const button = event.target.closest('button[data-format]');
       if (!button) return;
+      applyFormat(button.dataset.format, button.dataset.value ?? null);
+    };
+    el('Toolbar').onchange = event => {
+      const control = event.target;
+      const value = control.value;
+      if (!value) return;
+      if (control.dataset.format) applyFormat(control.dataset.format, value);
+      else if (control === el('Align') || control === el('Indent')) applyFormat(value);
+      else if (control === el('LineHeight')) setLineHeight(value);
+      if (control.tagName === 'SELECT') control.selectedIndex = 0;
+    };
+    el('InsertTask').onclick = () => insertDocument(`${taskButton(false).outerHTML}&nbsp;`);
+    el('InsertTable').onclick = () => {
+      const row = `<tr>${'<td><br></td>'.repeat(3)}</tr>`;
+      insertDocument(`<table><tbody>${row.repeat(3)}</tbody></table><p><br></p>`);
+    };
+    const painter = el('FormatPainter');
+    painter.onclick = () => {
       focusEditor();
-      document.execCommand(button.dataset.format, false, button.dataset.value ?? null);
+      if (window.getSelection().isCollapsed) {
+        status.textContent = copiedFormat ? '请选中要应用格式的文字' : '请先选中要复制格式的文字';
+        return;
+      }
+      const toggles = ['bold', 'italic', 'underline', 'strikeThrough'];
+      const values = ['fontName', 'fontSize', 'foreColor'];
+      if (!copiedFormat) {
+        copiedFormat = {
+          enabled: toggles.filter(command => document.queryCommandState(command)),
+          values: [...values.map(command => [command, document.queryCommandValue(command)]),
+            ['hiliteColor', document.queryCommandValue('backColor')]]
+        };
+        painter.setAttribute('aria-pressed', 'true');
+        status.textContent = '已复制格式，请选中文字后再次点击格式刷';
+        return;
+      }
+      document.execCommand('styleWithCSS', false, true);
+      document.execCommand('removeFormat');
+      for (const command of copiedFormat.enabled) document.execCommand(command);
+      for (const [command, value] of copiedFormat.values) {
+        if (value && value !== 'rgba(0, 0, 0, 0)') document.execCommand(command, false, value);
+      }
+      copiedFormat = null;
+      painter.setAttribute('aria-pressed', 'false');
       captureRange();
       saveDocument();
     };
@@ -882,6 +990,15 @@ const Notebook = (() => {
     imageFile.onchange = () => {
       if (imageTarget) insertImageFile(imageFile.files[0], imageTarget.note, imageTarget.range);
       imageFile.value = '';
+    };
+    el('InsertPdf').onclick = () => {
+      captureRange();
+      pdfTarget = { note: selectedNote(), range: editorRange };
+      pdfFile.click();
+    };
+    pdfFile.onchange = () => {
+      if (pdfTarget) insertPdfFiles(Array.from(pdfFile.files), pdfTarget.note, pdfTarget.range);
+      pdfFile.value = '';
     };
     tagInput.oninput = () => {
       const note = selectedNote();

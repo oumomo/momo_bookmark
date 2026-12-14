@@ -1344,7 +1344,7 @@
       transform: translateX(-50%) translateY(0);
     }
   </style>
-  <link rel="stylesheet" href="notebook.css?v=14">
+  <link rel="stylesheet" href="notebook.css?v=15">
 </head>
 <body>
 
@@ -1664,18 +1664,32 @@
             <span class="notebook-muted" id="notebookSaveStatus" role="status"></span>
           </div>
           <div class="notebook-actions notebook-toolbar" id="notebookToolbar" role="group" aria-label="正文格式">
-            <button class="btn" id="notebookInsertSource" aria-label="插入书签或画板图" title="插入书签或画板图">⊕</button>
-            <button class="btn" data-format="formatBlock" data-value="p" title="普通正文">正文</button>
-            <button class="btn" data-format="formatBlock" data-value="h2" title="标题">H₂</button>
+            <select class="btn" data-format="formatBlock" aria-label="段落样式"><option value="" selected>段落</option><option value="p">普通正文</option><option value="h1">标题 1</option><option value="h2">标题 2</option><option value="h3">标题 3</option><option value="pre">代码块</option></select>
+            <select class="btn" data-format="fontSize" aria-label="字号"><option value="" selected>字号</option><option value="1">10</option><option value="2">13</option><option value="3">16</option><option value="4">18</option><option value="5">24</option><option value="6">32</option><option value="7">48</option></select>
             <button class="btn" data-format="bold" aria-label="加粗" title="加粗"><strong>B</strong></button>
             <button class="btn" data-format="italic" aria-label="斜体" title="斜体"><i>I</i></button>
+            <button class="btn" data-format="strikeThrough" aria-label="删除线" title="删除线"><s>S</s></button>
             <button class="btn" data-format="underline" aria-label="下划线" title="下划线"><u>U</u></button>
-            <button class="btn notebook-highlight" data-format="hiliteColor" data-value="#ffe082" aria-label="高亮" title="高亮">A</button>
+            <label class="btn notebook-format-color" title="文字颜色">A<input type="color" data-format="foreColor" value="#d93025" aria-label="文字颜色"></label>
+            <label class="btn notebook-format-color" title="高亮颜色">▰<input type="color" data-format="hiliteColor" value="#ffe082" aria-label="高亮颜色"></label>
+            <select class="btn" id="notebookAlign" aria-label="段落对齐"><option value="" selected>对齐</option><option value="justifyLeft">左对齐</option><option value="justifyCenter">居中</option><option value="justifyRight">右对齐</option><option value="justifyFull">两端对齐</option></select>
             <button class="btn" data-format="insertUnorderedList" aria-label="项目符号" title="项目符号"><svg class="notebook-icon" aria-hidden="true"><use href="#nb-icon-list"/></svg></button>
             <button class="btn" data-format="insertOrderedList" aria-label="编号列表" title="编号列表">1≡</button>
+            <button class="btn" id="notebookInsertTask" aria-label="插入待办复选框" title="插入待办复选框">☑</button>
+            <button class="btn" data-format="removeFormat" title="清除文字格式">清格式</button>
+            <button class="btn" data-format="formatBlock" data-value="blockquote" aria-label="引用" title="引用">❝</button>
+            <button class="btn" data-format="insertHorizontalRule" aria-label="分隔线" title="分隔线">―</button>
+            <button class="btn" id="notebookInsertTable" aria-label="插入表格" title="插入 3×3 表格">▦</button>
             <button class="btn" id="notebookInsertImage" aria-label="插入图片" title="插入图片"><svg class="notebook-icon" aria-hidden="true"><use href="#nb-icon-image"/></svg></button>
+            <button class="btn" id="notebookInsertPdf" title="添加 PDF 附件" aria-label="添加 PDF 附件">📎</button>
+            <select class="btn" id="notebookIndent" aria-label="段落缩进"><option value="" selected>缩进</option><option value="indent">增加缩进</option><option value="outdent">减少缩进</option></select>
             <button class="btn" id="notebookLink" aria-label="插入链接" title="插入链接"><svg class="notebook-icon" aria-hidden="true"><use href="#nb-icon-link"/></svg></button>
+            <button class="btn" id="notebookInsertSource" aria-label="插入书签或画板图" title="插入书签或画板图">⊕</button>
+            <button class="btn" id="notebookFormatPainter" aria-pressed="false" title="先选中文字复制格式，再选中目标文字并点击应用">格式刷</button>
+            <select class="btn" data-format="fontName" aria-label="字体"><option value="" selected>字体</option><option value="system-ui">系统字体</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Microsoft YaHei">微软雅黑</option><option value="SimSun">宋体</option><option value="monospace">等宽字体</option></select>
+            <select class="btn" id="notebookLineHeight" aria-label="行距"><option value="" selected>行距</option><option value="1">1 倍</option><option value="1.5">1.5 倍</option><option value="2">2 倍</option><option value="2.5">2.5 倍</option></select>
             <input type="file" id="notebookImageFile" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
+            <input type="file" id="notebookPdfFile" accept="application/pdf,.pdf" multiple hidden>
           </div>
           <div class="notebook-paper">
           <input class="form-control notebook-title" id="notebookTitle" aria-label="笔记标题" placeholder="笔记标题">
@@ -1823,7 +1837,7 @@
     <img class="pixel-sprite" src="./momo.png?v=D0E27144985F" data-awake-src="./momo.png?v=D0E27144985F" data-sleep-src="./momo_sleep.png" alt="像素小人" width="256" height="192" draggable="false" />
   </div>
 
-  <script src="notebook.js?v=14"></script>
+  <script src="notebook.js?v=15"></script>
   <script src="dashboard-storage.js?v=1"></script>
   <script>
     const STORAGE_KEY = 'custom_igoogle_dashboard_v3';

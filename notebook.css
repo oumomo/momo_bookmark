@@ -565,7 +565,50 @@
   color: var(--text-secondary);
 }
 
-.notebook-highlight { text-decoration: underline 3px #ffe082; text-underline-offset: 3px; }
+#notebookDialog .notebook-toolbar {
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+#notebookDialog .notebook-toolbar :is(select, .notebook-format-color) {
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.notebook-format-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.notebook-format-color input {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+#notebookDialog .notebook-toolbar [aria-pressed="true"] {
+  color: var(--primary);
+  outline: 1px solid var(--primary);
+}
+
+.notebook-body [data-notebook-task] {
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.notebook-body table {
+  width: 100%;
+  border-collapse: collapse;
+}
 .notebook-paper { padding: 12px clamp(16px, 4vw, 60px) 30px; }
 #notebookEmpty { margin: 24px; }
 
