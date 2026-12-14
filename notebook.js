@@ -80,6 +80,8 @@ const Notebook = (() => {
           const src = node.getAttribute('src') || '';
           if (!keepAttachments || (!refId && !imageData(src))) continue;
           element.alt = node.alt;
+          const width = node.getAttribute('width');
+          if (width && /^[1-9]\d{0,4}$/.test(width)) element.setAttribute('width', width);
           if (refId) element.dataset.imageId = refId;
           else element.src = src;
         }
@@ -220,6 +222,7 @@ const Notebook = (() => {
     const tagInput = el('Tags');
     const sourceSelect = el('Source');
     const imageFile = el('ImageFile');
+    const imageResize = el('ImageResize');
     const pdfFile = el('PdfFile');
     const pdfPreview = el('PdfPreview');
     const pdfFrame = el('PdfFrame');
@@ -234,6 +237,8 @@ const Notebook = (() => {
     let insertSources = [];
     let editorRange = null;
     let imageTarget = null;
+    let selectedImage = null;
+    let imageDrag = null;
     let pdfTarget = null;
     let copiedFormat = null;
     let draggedBook = null;
@@ -592,6 +597,84 @@ const Notebook = (() => {
       }
     }
 
+    function positionImageResize() {
+      if (!selectedImage || !body.contains(selectedImage)) {
+        imageResize.hidden = true;
+        return;
+      }
+      const box = selectedImage.getBoundingClientRect();
+      const editor = body.closest('.notebook-editor').getBoundingClientRect();
+      imageResize.hidden = !box.width || box.bottom > editor.bottom || box.bottom <= editor.top || box.right > editor.right + 1;
+      imageResize.style.left = `${box.right - 20}px`;
+      imageResize.style.top = `${box.bottom - 20}px`;
+    }
+
+    const imageResizeObserver = new ResizeObserver(positionImageResize);
+
+    function selectImage(image) {
+      if (imageDrag) finishImageResize(false);
+      selectedImage?.classList.remove('notebook-image-selected');
+      imageResizeObserver.disconnect();
+      selectedImage = image;
+      if (image) {
+        image.classList.add('notebook-image-selected');
+        imageResizeObserver.observe(image);
+      }
+      positionImageResize();
+    }
+
+    function changeImageWidth(width) {
+      const container = selectedImage.parentElement.clientWidth || body.clientWidth;
+      const maxWidth = Math.max(1, Math.min(container, 99999));
+      selectedImage.width = Math.min(maxWidth, Math.max(32, Math.round(width)));
+      positionImageResize();
+    }
+
+    function finishImageResize(commit) {
+      const drag = imageDrag;
+      imageDrag = null;
+      if (imageResize.hasPointerCapture(drag.id)) imageResize.releasePointerCapture(drag.id);
+      if (commit) saveDocument();
+      else if (drag.original === null) drag.image.removeAttribute('width');
+      else drag.image.setAttribute('width', drag.original);
+      positionImageResize();
+    }
+
+    imageResize.onpointerdown = event => {
+      if (!selectedImage || imageDrag || event.button !== 0) return;
+      event.preventDefault();
+      imageResize.setPointerCapture(event.pointerId);
+      const box = selectedImage.getBoundingClientRect();
+      imageDrag = { id: event.pointerId, image: selectedImage, original: selectedImage.getAttribute('width'), x: event.clientX, y: event.clientY, width: box.width, ratio: box.width / box.height };
+    };
+    imageResize.onpointermove = event => {
+      if (imageDrag?.id !== event.pointerId) return;
+      const dx = event.clientX - imageDrag.x;
+      const dy = (event.clientY - imageDrag.y) * imageDrag.ratio;
+      changeImageWidth(imageDrag.width + (Math.abs(dx) >= Math.abs(dy) ? dx : dy));
+    };
+    imageResize.onpointerup = event => {
+      if (imageDrag?.id === event.pointerId) finishImageResize(true);
+    };
+    imageResize.onlostpointercapture = imageResize.onpointercancel = event => {
+      if (imageDrag?.id === event.pointerId) finishImageResize(false);
+    };
+    imageResize.onkeydown = event => {
+      const directions = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
+      if (!selectedImage || !Object.hasOwn(directions, event.key)) return;
+      event.preventDefault();
+      changeImageWidth(selectedImage.getBoundingClientRect().width + 16 * directions[event.key]);
+      saveDocument();
+    };
+    imageResize.ondblclick = () => {
+      if (!selectedImage) return;
+      selectedImage.removeAttribute('width');
+      positionImageResize();
+      saveDocument();
+    };
+    window.addEventListener('resize', positionImageResize);
+    dialog.addEventListener('scroll', positionImageResize, true);
+
     function captureRange() {
       const selection = window.getSelection();
       if (selection.rangeCount && body.contains(selection.getRangeAt(0).commonAncestorContainer)) {
@@ -795,6 +878,7 @@ const Notebook = (() => {
     });
 
     function selectNote(note) {
+      selectImage(null);
       flush();
       selectedId = note?.id ?? null;
       editorRange = null;
@@ -922,7 +1006,10 @@ const Notebook = (() => {
       note.title = title.value;
       update(note, true);
     };
-    body.oninput = saveDocument;
+    body.oninput = () => {
+      if (selectedImage && !body.contains(selectedImage)) selectImage(null);
+      saveDocument();
+    };
     body.onblur = captureRange;
     document.addEventListener('selectionchange', captureRange);
     body.onpaste = event => {
@@ -951,6 +1038,7 @@ const Notebook = (() => {
       insertPdfFiles(files, selectedNote(), pdfDropRange(event));
     };
     body.onclick = event => {
+      selectImage(event.target.closest('img[src]'));
       const task = event.target.closest('button[data-notebook-task]');
       if (task) {
         const checked = task.dataset.notebookTask !== 'true';
@@ -1119,7 +1207,10 @@ const Notebook = (() => {
       openNotebook(target.groupId, target);
       update(target);
     };
-    dialog.addEventListener('close', flush);
+    dialog.addEventListener('close', () => {
+      selectImage(null);
+      flush();
+    });
     window.addEventListener('pagehide', flush);
 
     renderSummary();
