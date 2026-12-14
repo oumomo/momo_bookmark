@@ -574,6 +574,13 @@
 .notebook-navigation .notebook-note-button { width: auto; display: inline-block; }
 #notebookDialog .notebook-editor { background: var(--card-bg); padding: 0; }
 
+.notebook-editor-tools {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--card-bg);
+}
+
 .notebook-fields-actions, .notebook-toolbar {
   margin: 0;
   padding: 6px 14px;
@@ -724,7 +731,7 @@
 @media (max-width: 760px) {
   #notebookDialog .notebook-workspace {
     grid-template-columns: minmax(0, 1fr);
-    height: auto;
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .notebook-editor {
@@ -733,7 +740,7 @@
   }
 
   .notebook-sidebar {
-    max-height: 260px;
+    max-height: min(260px, 24dvh);
     border-right: 0;
   }
 }

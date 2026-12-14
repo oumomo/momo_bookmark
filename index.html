@@ -1344,7 +1344,7 @@
       transform: translateX(-50%) translateY(0);
     }
   </style>
-  <link rel="stylesheet" href="notebook.css?v=17">
+  <link rel="stylesheet" href="notebook.css?v=18">
 </head>
 <body>
 
@@ -1657,6 +1657,7 @@
       <div class="notebook-editor">
         <p class="notebook-muted" id="notebookEmpty">选择一篇笔记，或新建一篇开始记录。</p>
         <div id="notebookFields" hidden>
+          <div class="notebook-editor-tools">
           <div class="notebook-actions notebook-fields-actions">
             <select class="form-control" id="notebookMove" aria-label="移动到笔记本"></select>
             <button class="btn" id="notebookPin" aria-pressed="false">置顶</button>
@@ -1695,6 +1696,7 @@
             <select class="btn" id="notebookLineHeight" aria-label="行距"><option value="" selected>行距</option><option value="1">1 倍</option><option value="1.5">1.5 倍</option><option value="2">2 倍</option><option value="2.5">2.5 倍</option></select>
             <input type="file" id="notebookImageFile" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
             <input type="file" id="notebookPdfFile" accept="application/pdf,.pdf" multiple hidden>
+          </div>
           </div>
           <div class="notebook-paper">
           <input class="form-control notebook-title" id="notebookTitle" aria-label="笔记标题" placeholder="笔记标题">
