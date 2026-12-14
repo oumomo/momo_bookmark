@@ -1344,7 +1344,7 @@
       transform: translateX(-50%) translateY(0);
     }
   </style>
-  <link rel="stylesheet" href="notebook.css?v=15">
+  <link rel="stylesheet" href="notebook.css?v=16">
 </head>
 <body>
 
@@ -1670,8 +1670,13 @@
             <button class="btn" data-format="italic" aria-label="斜体" title="斜体"><i>I</i></button>
             <button class="btn" data-format="strikeThrough" aria-label="删除线" title="删除线"><s>S</s></button>
             <button class="btn" data-format="underline" aria-label="下划线" title="下划线"><u>U</u></button>
-            <label class="btn notebook-format-color" title="文字颜色">A<input type="color" data-format="foreColor" value="#d93025" aria-label="文字颜色"></label>
-            <label class="btn notebook-format-color" title="高亮颜色">▰<input type="color" data-format="hiliteColor" value="#ffe082" aria-label="高亮颜色"></label>
+            <button class="btn notebook-format-color" id="notebookTextColor" type="button" aria-label="文字颜色" aria-expanded="false" aria-controls="notebookTextPalette" title="文字颜色" style="--current-color: #d93025"><span aria-hidden="true">A</span><span aria-hidden="true">⌄</span></button>
+            <div class="notebook-palette" id="notebookTextPalette" popover aria-label="文字颜色色板" role="group">
+              <div class="notebook-swatches" id="notebookTextSwatches"></div>
+              <div class="notebook-palette-options"><button type="button" id="notebookThemeColors" aria-pressed="true">印象色系</button><label class="notebook-system-color">系统色系<input id="notebookSystemColor" type="color" value="#d93025" aria-label="系统色系，自定义文字颜色"></label></div>
+            </div>
+            <button class="btn notebook-format-color" id="notebookHighlightColor" type="button" aria-label="高亮颜色" aria-expanded="false" aria-controls="notebookHighlightPalette" title="高亮颜色" style="--current-color: #fff29b"><span aria-hidden="true">▰</span><span aria-hidden="true">⌄</span></button>
+            <div class="notebook-palette notebook-highlight-palette" id="notebookHighlightPalette" popover aria-label="高亮颜色色板" role="group"><div class="notebook-swatches" id="notebookHighlightSwatches"></div></div>
             <select class="btn" id="notebookAlign" aria-label="段落对齐"><option value="" selected>对齐</option><option value="justifyLeft">左对齐</option><option value="justifyCenter">居中</option><option value="justifyRight">右对齐</option><option value="justifyFull">两端对齐</option></select>
             <button class="btn" data-format="insertUnorderedList" aria-label="项目符号" title="项目符号"><svg class="notebook-icon" aria-hidden="true"><use href="#nb-icon-list"/></svg></button>
             <button class="btn" data-format="insertOrderedList" aria-label="编号列表" title="编号列表">1≡</button>
@@ -1837,7 +1842,7 @@
     <img class="pixel-sprite" src="./momo.png?v=D0E27144985F" data-awake-src="./momo.png?v=D0E27144985F" data-sleep-src="./momo_sleep.png" alt="像素小人" width="256" height="192" draggable="false" />
   </div>
 
-  <script src="notebook.js?v=15"></script>
+  <script src="notebook.js?v=16"></script>
   <script src="dashboard-storage.js?v=1"></script>
   <script>
     const STORAGE_KEY = 'custom_igoogle_dashboard_v3';

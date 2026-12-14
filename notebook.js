@@ -637,6 +637,64 @@ const Notebook = (() => {
       saveDocument();
     }
 
+    function initPalette(name, command, colors, initialColor) {
+      const trigger = el(`${name}Color`);
+      const palette = el(`${name}Palette`);
+      const swatches = el(`${name}Swatches`);
+      let activeColor = initialColor;
+
+      function choose(color) {
+        activeColor = color;
+        trigger.style.setProperty('--current-color', color);
+        for (const swatch of swatches.children) {
+          swatch.setAttribute('aria-pressed', String(swatch.dataset.color === activeColor));
+        }
+        palette.hidePopover();
+        applyFormat(command, color);
+      }
+
+      for (const color of colors) {
+        const swatch = document.createElement('button');
+        swatch.type = 'button';
+        swatch.className = 'notebook-swatch';
+        swatch.dataset.color = color;
+        swatch.style.setProperty('--swatch', color);
+        swatch.title = color === 'transparent' ? '取消高亮' : color.toUpperCase();
+        swatch.setAttribute('aria-label', swatch.title);
+        swatch.setAttribute('aria-pressed', String(color === activeColor));
+        if (color === 'transparent') swatch.classList.add('notebook-swatch-clear');
+        swatch.onclick = () => choose(color);
+        swatches.append(swatch);
+      }
+
+      trigger.onclick = () => {
+        if (palette.matches(':popover-open')) {
+          palette.hidePopover();
+          return;
+        }
+        captureRange();
+        palette.showPopover();
+        const anchor = trigger.getBoundingClientRect();
+        const { offsetWidth, offsetHeight } = palette;
+        const left = Math.max(8, Math.min(anchor.left, document.documentElement.clientWidth - offsetWidth - 8));
+        const top = anchor.bottom + offsetHeight + 12 <= window.innerHeight ? anchor.bottom + 4 : anchor.top - offsetHeight - 4;
+        palette.style.left = `${left}px`;
+        palette.style.top = `${Math.max(8, top)}px`;
+        (swatches.querySelector('[aria-pressed="true"]') || swatches.firstElementChild).focus({ preventScroll: true });
+      };
+      palette.addEventListener('toggle', () => {
+        trigger.setAttribute('aria-expanded', String(palette.matches(':popover-open')));
+      });
+      palette.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        palette.hidePopover();
+        trigger.focus({ preventScroll: true });
+      });
+      return choose;
+    }
+
     function setLineHeight(value) {
       focusEditor();
       const selection = window.getSelection();
@@ -927,6 +985,18 @@ const Notebook = (() => {
       else if (control === el('LineHeight')) setLineHeight(value);
       if (control.tagName === 'SELECT') control.selectedIndex = 0;
     };
+    const chooseTextColor = initPalette('Text', 'foreColor', [
+      '#35c78e', '#32bf60', '#32c547', '#289771', '#2cab43', '#8bc477', '#96bd49', '#b6e689', '#c8d5a2', '#e9f3c3',
+      '#36b09e', '#419f95', '#367f75', '#205d6e', '#195779', '#17634c', '#73b893', '#9adbb1', '#c6eee7', '#ffeb8d',
+      '#6b91c5', '#405a9c', '#5d4086', '#8380c2', '#a79dbb', '#c2b8da', '#d4e3f7', '#f3e5e2', '#eeeef4', '#fafafb',
+      '#dfa24e', '#a33c2c', '#871d50', '#625035', '#39393e', '#62636b', '#91919c', '#afaebb', '#d3d2dc', '#ffffff'
+    ], '#d93025');
+    initPalette('Highlight', 'hiliteColor', [
+      '#fff29b', '#e9edac', '#dbf2c8', '#c8efd7', '#c1f3ed', '#d4e7ff',
+      '#dbd8f3', '#fad7e8', '#fcdacd', '#fbdcba', '#d8d8d8', 'transparent'
+    ], '#fff29b');
+    el('ThemeColors').onclick = () => el('TextSwatches').firstElementChild.focus();
+    el('SystemColor').onchange = event => chooseTextColor(event.target.value);
     el('InsertTask').onclick = () => insertDocument(`${taskButton(false).outerHTML}&nbsp;`);
     el('InsertTable').onclick = () => {
       const row = `<tr>${'<td><br></td>'.repeat(3)}</tr>`;

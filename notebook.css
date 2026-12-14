@@ -579,17 +579,86 @@
 .notebook-format-color {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
+}
+
+.notebook-format-color span:first-child {
+  border-bottom: 3px solid var(--current-color);
+  line-height: 1.1;
+}
+
+.notebook-palette {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(330px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 4px 16px #0003;
+}
+
+.notebook-highlight-palette { width: min(266px, calc(100vw - 16px)); }
+
+.notebook-swatches {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  justify-items: center;
+  gap: 8px 4px;
+}
+
+.notebook-highlight-palette .notebook-swatches { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+.notebook-swatch {
+  width: min(100%, 22px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid #80808030;
+  border-radius: 50%;
+  background: var(--swatch);
+  cursor: pointer;
+}
+
+.notebook-highlight-palette .notebook-swatch { width: min(100%, 28px); }
+
+.notebook-swatch:hover,
+.notebook-swatch:focus-visible,
+.notebook-swatch[aria-pressed="true"] {
+  outline: 1px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.notebook-swatch-clear {
+  background: linear-gradient(55deg, transparent 46%, currentColor 48% 52%, transparent 54%);
+  color: var(--text-secondary);
+}
+
+.notebook-palette-options {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
   gap: 3px;
 }
 
-.notebook-format-color input {
-  width: 18px;
-  height: 18px;
-  padding: 0;
+.notebook-palette-options :is(button, label) {
+  padding: 3px 6px;
   border: 0;
-  background: transparent;
+  border-radius: 3px;
+  background: var(--surface-2, var(--surface));
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
   cursor: pointer;
 }
+
+.notebook-palette-options button[aria-pressed="true"] { color: var(--primary); }
+.notebook-system-color { position: relative; }
+.notebook-system-color input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.notebook-system-color:focus-within { outline: 1px solid var(--primary); }
 
 #notebookDialog .notebook-toolbar [aria-pressed="true"] {
   color: var(--primary);
