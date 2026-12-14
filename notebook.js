@@ -2,14 +2,25 @@ const Notebook = (() => {
   const legacyInbox = 'inbox';
   const text = value => typeof value === 'string' ? value : '';
   const titleOf = note => note.title.trim() || '未命名笔记';
+  const defaultSort = 'updated-desc';
+  const titleOrder = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
+  const noteSorts = {
+    'created-desc': (a, b) => b.createdAt - a.createdAt,
+    'created-asc': (a, b) => a.createdAt - b.createdAt,
+    'updated-desc': (a, b) => b.updatedAt - a.updatedAt,
+    'updated-asc': (a, b) => a.updatedAt - b.updatedAt,
+    'title-asc': (a, b) => titleOrder.compare(titleOf(a), titleOf(b)),
+    'title-desc': (a, b) => titleOrder.compare(titleOf(b), titleOf(a))
+  };
   const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
   const safeLink = value => /^https?:\/\/[^\s]+$/i.test(value) ? value : '';
   const imageData = value => /^data:image\/(?:png|jpeg|webp|gif|avif);base64,[a-z0-9+/=]+$/i.test(value);
+  const pdfData = value => /^JVBERi[0-3][A-Za-z0-9+/]*={0,2}$/.test(value) && value.length % 4 === 0;
   const tagsOf = value => [...new Set(value.split(/[,，]/).map(tag => tag.trim().replace(/^#+\s*/, '')).filter(Boolean))];
   const documentTags = new Set('P DIV BR H1 H2 H3 H4 BLOCKQUOTE PRE CODE STRONG B EM I U S UL OL LI A SPAN MARK IMG HR TABLE THEAD TBODY TR TH TD'.split(' '));
 
   // Rebuild pasted and backed-up documents with only the formatting we support.
-  function cleanDocument(source, keepImages = true) {
+  function cleanDocument(source, keepAttachments = true) {
     if (typeof source === 'string') {
       const template = document.createElement('template');
       template.innerHTML = source;
@@ -29,6 +40,15 @@ const Notebook = (() => {
         }
         const element = document.createElement(node.tagName);
         if (node.tagName === 'A') {
+          const pdf = node.getAttribute('data-notebook-pdf');
+          if (keepAttachments && pdf && pdfData(pdf)) {
+            element.dataset.notebookPdf = pdf;
+            element.href = '#';
+            element.contentEditable = 'false';
+            element.textContent = node.textContent.trim() || '附件.pdf';
+            onto.append(element);
+            continue;
+          }
           const href = safeLink(node.getAttribute('href') || '');
           if (href) {
             element.href = href;
@@ -39,7 +59,7 @@ const Notebook = (() => {
         if (node.tagName === 'IMG') {
           const refId = node.getAttribute('data-image-id');
           const src = node.getAttribute('src') || '';
-          if (!keepImages || (!refId && !imageData(src))) continue;
+          if (!keepAttachments || (!refId && !imageData(src))) continue;
           element.alt = node.alt;
           if (refId) element.dataset.imageId = refId;
           else element.src = src;
@@ -127,6 +147,7 @@ const Notebook = (() => {
         }
         references.forEach(ref => appendReference(documentBody, ref));
       }
+      const updatedAt = Number.isFinite(note.updatedAt) ? note.updatedAt : 0;
       notes.push({
         id: note.id,
         groupId: groupIds.has(note.groupId) ? note.groupId : legacyInbox,
@@ -134,7 +155,9 @@ const Notebook = (() => {
         html: documentBody.innerHTML,
         tags: Array.isArray(note.tags) ? tagsOf(note.tags.map(text).join(',')) : [],
         pinned: Boolean(note.pinned),
-        updatedAt: Number.isFinite(note.updatedAt) ? note.updatedAt : 0
+        // Older notes recorded only the last update; keep that as a stable fallback.
+        createdAt: Number.isFinite(note.createdAt) ? note.createdAt : updatedAt,
+        updatedAt
       });
     }
     if (!groupIds.has(legacyInbox) && notes.some(note => note.groupId === legacyInbox)) {
@@ -143,7 +166,8 @@ const Notebook = (() => {
       while (groups.some(group => group.name === name)) name = `未分类笔记 ${suffix++}`;
       groups.unshift({ id: legacyInbox, name, shelfGroupId: defaultShelfGroupId });
     }
-    return { shelfGroups, groups, notes };
+    const sort = Object.hasOwn(noteSorts, value?.sort) ? value.sort : defaultSort;
+    return { shelfGroups, groups, notes, sort };
   }
 
   function init({ getState, saveState }) {
@@ -155,6 +179,7 @@ const Notebook = (() => {
     const shelfGroupDialog = el('ShelfGroupDialog');
     const shelfGroupName = el('ShelfGroupName');
     const search = el('Search');
+    const sort = el('Sort');
     const title = el('Title');
     const body = el('Body');
     const move = el('Move');
@@ -165,6 +190,9 @@ const Notebook = (() => {
     const tagInput = el('Tags');
     const sourceSelect = el('Source');
     const imageFile = el('ImageFile');
+    const pdfPreview = el('PdfPreview');
+    const pdfFrame = el('PdfFrame');
+    const pdfDownload = el('PdfDownload');
     const shelf = el('Summary');
     let groupFilter = '';
     let coverShelfGroupId = '';
@@ -184,8 +212,9 @@ const Notebook = (() => {
     const data = () => getState().notebook;
     const selectedNote = () => data().notes.find(note => note.id === selectedId);
 
-    function sortedNotes() {
-      return [...data().notes].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt);
+    function sortedNotes(order = defaultSort) {
+      const compare = noteSorts[order];
+      return [...data().notes].sort((a, b) => Number(b.pinned) - Number(a.pinned) || compare(a, b));
     }
 
     function noteButton(note, open, snippet, showDate = false) {
@@ -454,7 +483,7 @@ const Notebook = (() => {
     function matchingNotes() {
       const query = search.value.trim().toLowerCase();
       const results = [];
-      for (const note of sortedNotes()) {
+      for (const note of sortedNotes(data().sort)) {
         if (note.groupId !== groupFilter || (tagFilter && !note.tags.includes(tagFilter))) continue;
         if (!searchText.has(note)) {
           const content = cleanDocument(note.html);
@@ -486,6 +515,7 @@ const Notebook = (() => {
     }
 
     function renderList() {
+      sort.value = data().sort;
       const buttons = matchingNotes().map(({ note, snippet }) => {
         const button = noteButton(note, () => selectNote(note), snippet, true);
         button.setAttribute('aria-current', note.id === selectedId ? 'true' : 'false');
@@ -584,6 +614,58 @@ const Notebook = (() => {
       reader.readAsDataURL(file);
     }
 
+    async function readPdfAttachment(file) {
+      if (await file.slice(0, 5).text() !== '%PDF-') throw new Error('不是有效的 PDF 文件');
+      const encoded = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.slice(reader.result.indexOf(',') + 1));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+      const attachment = document.createElement('a');
+      attachment.dataset.notebookPdf = encoded;
+      attachment.href = '#';
+      attachment.contentEditable = 'false';
+      attachment.textContent = file.name || '附件.pdf';
+      return attachment;
+    }
+
+    function pdfDropRange(event) {
+      const position = document.caretPositionFromPoint?.(event.clientX, event.clientY);
+      const range = position ? document.createRange() : document.caretRangeFromPoint?.(event.clientX, event.clientY);
+      if (position) range.setStart(position.offsetNode, position.offset);
+      if (!range || !body.contains(range.startContainer)) return null;
+      const element = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
+      const link = element.closest('a');
+      if (link && body.contains(link)) range.setStartAfter(link);
+      range.collapse(true);
+      return range;
+    }
+
+    function previewPdf(attachment) {
+      const encoded = attachment.dataset.notebookPdf;
+      if (!pdfData(encoded)) return;
+      const decoded = atob(encoded);
+      const bytes = new Uint8Array(decoded.length);
+      for (let i = 0; i < decoded.length; i++) bytes[i] = decoded.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      el('PdfTitle').textContent = attachment.textContent;
+      pdfDownload.href = url;
+      pdfDownload.download = attachment.textContent;
+      const canPreview = navigator.pdfViewerEnabled !== false;
+      el('PdfUnavailable').hidden = canPreview;
+      pdfFrame.hidden = !canPreview;
+      pdfPreview.showModal();
+      if (canPreview) pdfFrame.src = url;
+    }
+
+    pdfPreview.addEventListener('close', () => {
+      if (pdfPreview.open) return;
+      URL.revokeObjectURL(pdfDownload.href);
+      pdfDownload.removeAttribute('href');
+      pdfFrame.removeAttribute('src');
+    });
+
     function selectNote(note) {
       flush();
       selectedId = note?.id ?? null;
@@ -615,7 +697,8 @@ const Notebook = (() => {
     }
 
     function createNote(groupId, title = '') {
-      const note = { id: newId(), groupId, title, html: '', tags: [], pinned: false, updatedAt: Date.now() };
+      const now = Date.now();
+      const note = { id: newId(), groupId, title, html: '', tags: [], pinned: false, createdAt: now, updatedAt: now };
       data().notes.push(note);
       return note;
     }
@@ -701,6 +784,11 @@ const Notebook = (() => {
     };
     el('New').onclick = () => newNote(groupFilter);
     search.oninput = renderList;
+    sort.onchange = () => {
+      data().sort = sort.value;
+      renderList();
+      save();
+    };
     title.oninput = () => {
       const note = selectedNote();
       note.title = title.value;
@@ -724,9 +812,35 @@ const Notebook = (() => {
       else document.execCommand('insertText', false, clipboard.getData('text/plain'));
       saveDocument();
     };
-    body.ondrop = event => event.preventDefault();
+    body.ondragover = event => {
+      if (!event.dataTransfer?.types.includes('Files')) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+    };
+    body.ondrop = async event => {
+      event.preventDefault();
+      const files = Array.from(event.dataTransfer?.files || []);
+      const note = selectedNote();
+      if (!files.length || !note) return;
+      const pdfs = files.filter(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
+      if (!pdfs.length) {
+        status.textContent = '请拖入 PDF 文件';
+        return;
+      }
+      const range = pdfDropRange(event);
+      const results = await Promise.allSettled(pdfs.map(readPdfAttachment));
+      if (!dialog.open || selectedNote() !== note) return;
+      const attachments = results.filter(result => result.status === 'fulfilled').map(result => result.value);
+      if (attachments.length) insertDocument(attachments.map(link => `<p>${link.outerHTML}</p>`).join(''), range);
+      if (attachments.length !== files.length) status.textContent = attachments.length ? '部分文件未能作为 PDF 插入' : '无法读取 PDF，请检查文件';
+    };
     body.onclick = event => {
       const link = event.target.closest('a[href]');
+      if (link?.hasAttribute('data-notebook-pdf')) {
+        event.preventDefault();
+        previewPdf(link);
+        return;
+      }
       if (link && (event.ctrlKey || event.metaKey)) window.open(link.href, '_blank', 'noopener,noreferrer');
     };
     el('Toolbar').onmousedown = event => {

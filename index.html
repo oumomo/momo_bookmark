@@ -1344,7 +1344,7 @@
       transform: translateX(-50%) translateY(0);
     }
   </style>
-  <link rel="stylesheet" href="notebook.css?v=11">
+  <link rel="stylesheet" href="notebook.css?v=14">
 </head>
 <body>
 
@@ -1639,6 +1639,17 @@
       <aside class="notebook-sidebar">
         <button class="btn btn-primary" id="notebookNew">＋ 新建笔记</button>
         <div class="notebook-search"><svg class="notebook-icon" aria-hidden="true"><use href="#nb-icon-search"/></svg><input type="search" class="form-control" id="notebookSearch" aria-label="搜索笔记" placeholder="搜索笔记"></div>
+        <div class="notebook-list-heading">
+          <h4>笔记列表</h4>
+          <select class="btn notebook-sort" id="notebookSort" aria-label="笔记排序方式">
+            <option value="created-desc">按创建时间：最新到最旧</option>
+            <option value="created-asc">按创建时间：最旧到最新</option>
+            <option value="updated-desc" selected>按更新时间：最新到最旧</option>
+            <option value="updated-asc">按更新时间：最旧到最新</option>
+            <option value="title-asc">按标题：A 到 Z</option>
+            <option value="title-desc">按标题：Z 到 A</option>
+          </select>
+        </div>
         <div class="notebook-list" id="notebookList" aria-label="笔记列表"></div>
         <h4><svg class="notebook-icon" aria-hidden="true"><use href="#nb-icon-tag"/></svg>标签</h4>
         <nav class="notebook-navigation" id="notebookTagFilter" aria-label="按标签筛选"></nav>
@@ -1670,11 +1681,23 @@
           <input class="form-control notebook-title" id="notebookTitle" aria-label="笔记标题" placeholder="笔记标题">
           <div class="notebook-tag-input"><svg class="notebook-icon" aria-hidden="true"><use href="#nb-icon-tag"/></svg><input class="form-control" id="notebookTags" aria-label="笔记标签" placeholder="添加标签（用逗号分隔）"></div>
           <div class="form-control notebook-body" id="notebookBody" contenteditable="true" role="textbox" aria-multiline="true" aria-label="笔记正文" data-placeholder="写下资料、步骤或摘录，也可以直接粘贴截图…"></div>
-          <p class="notebook-muted notebook-editor-tip">Ctrl / ⌘ + 点击可打开链接。截图可直接粘贴。</p>
+          <p class="notebook-muted notebook-editor-tip">Ctrl / ⌘ + 点击可打开链接。截图可直接粘贴，PDF 可拖入正文，点击附件名可预览。</p>
           </div>
         </div>
       </div>
     </div>
+  </dialog>
+
+  <dialog class="modal notebook-dialog notebook-pdf-preview" id="notebookPdfPreview" aria-labelledby="notebookPdfTitle">
+    <header class="notebook-dialog-header">
+      <h3 id="notebookPdfTitle">PDF 预览</h3>
+      <form method="dialog" class="notebook-actions">
+        <a class="btn" id="notebookPdfDownload" download>下载原文件</a>
+        <button class="btn" autofocus>关闭</button>
+      </form>
+    </header>
+    <p id="notebookPdfUnavailable" hidden>当前浏览器未启用 PDF 预览，可以手动下载原文件。</p>
+    <iframe id="notebookPdfFrame" title="PDF 预览" hidden></iframe>
   </dialog>
 
   <dialog class="modal notebook-dialog notebook-capture" id="notebookCapture" aria-labelledby="notebookCaptureHeading">
@@ -1800,7 +1823,7 @@
     <img class="pixel-sprite" src="./momo.png?v=D0E27144985F" data-awake-src="./momo.png?v=D0E27144985F" data-sleep-src="./momo_sleep.png" alt="像素小人" width="256" height="192" draggable="false" />
   </div>
 
-  <script src="notebook.js?v=11"></script>
+  <script src="notebook.js?v=14"></script>
   <script src="dashboard-storage.js?v=1"></script>
   <script>
     const STORAGE_KEY = 'custom_igoogle_dashboard_v3';
