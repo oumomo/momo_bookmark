@@ -271,6 +271,8 @@
     @media (max-width: 600px) { .daily-words { grid-template-columns: 1fr; } }
 
     .weather-location { color: var(--text-secondary); font-size: 12px; margin-bottom: 12px; }
+    .weather-forecast-title { margin: 12px 0 0; font-size: 13px; }
+    #weatherRefreshStatus { margin-top: 6px; }
     .weather-current { display:flex; align-items:center; gap:12px; padding:12px; border-radius:10px; background:rgba(169,153,209,.12); }
     .weather-icon { font-size:34px; }
     .weather-temp { font-size:28px; font-weight:700; }
@@ -464,12 +466,13 @@
     }
 
     .cat-pill.active {
-      background: var(--primary);
+      background: #3b6ff0;
       color: #fff;
       font-weight: 500;
     }
 
     [data-theme="dark"] .cat-pill.active {
+      background: var(--primary);
       color: #202124;
       font-weight: 600;
     }
@@ -481,13 +484,14 @@
 
     .bookmark-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 64px), 64px));
       gap: 4px 2px;
+      padding-inline: 12px;
     }
     .bookmark-tools { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
     .bookmark-tools select { border:1px solid var(--border); border-radius:8px; padding:5px 8px; background:var(--surface); color:var(--text); font-size:12px; }
-    .bookmark-grid.list-view { display:flex; flex-direction:column; gap:5px; }
-    .bookmark-grid.list-view .bookmark-card { flex-direction:row; align-items:center; gap:10px; padding:8px 10px; text-align:left; }
+    .bookmark-grid.list-view { display:flex; flex-direction:column; gap:2px; padding-inline:0; }
+    .bookmark-grid.list-view .bookmark-card { flex-direction:row; align-items:center; gap:10px; padding:6px 10px; text-align:left; }
     .bookmark-grid.list-view .icon-circle { margin:0; width:32px; height:32px; }
     .bookmark-grid.list-view .bookmark-title { text-align:left; flex:1; }
     .bookmark-meta { display:none; color:var(--text-secondary); font-size:11px; }
@@ -498,7 +502,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 7px 4px 6px;
+      padding: 5px 4px 4px;
       border-radius: 12px;
       color: var(--text);
       cursor: pointer;
@@ -558,6 +562,11 @@
       overflow: hidden;
       text-overflow: ellipsis;
       padding: 0 4px;
+    }
+
+    .bookmark-grid:not(.list-view) .bookmark-card,
+    .bookmark-grid:not(.list-view) .bookmark-title {
+      padding-inline: 0;
     }
 
     .card-actions {
@@ -1496,7 +1505,7 @@
     <!-- 模块 5：当地天气与空气质量 -->
     <section class="widget-card" data-widget-id="localWeather">
       <div class="widget-header"><div class="widget-title-group"><span class="drag-handle">⋮⋮</span><span>🌤️ 当地天气与空气质量</span></div><div class="widget-controls"><select class="widget-icon-btn widget-width-select" data-action="set-width" aria-label="模块宽度"><option value="2">三分之一栏</option><option value="3">二分之一栏</option><option value="4">三分之二栏</option><option value="6">通栏</option></select><button class="widget-icon-btn" data-action="collapse">折叠</button></div></div>
-      <div class="widget-body"><div id="weatherLocation" class="weather-location">正在获取当前位置...</div><div id="weatherCurrent" class="weather-current"><span class="weather-icon">⏳</span><div>正在加载天气...</div></div><div id="weatherAqi" class="weather-aqi moderate"><div class="weather-aqi-title"><span>PM2.5 · 美国标准 AQI</span><strong>--</strong></div><div class="weather-aqi-note">正在获取空气质量...</div></div><div id="weatherForecast" class="weather-forecast"></div><div class="weather-actions"><button id="btnWeatherRefresh">↻ 刷新天气</button><button id="btnWeatherLocate">⌖ 重新定位</button></div></div>
+      <div class="widget-body"><div id="weatherLocation" class="weather-location">正在获取当前位置...</div><div id="weatherCurrent" class="weather-current"><span class="weather-icon">⏳</span><div>正在加载天气...</div></div><div id="weatherAqi" class="weather-aqi moderate"><div class="weather-aqi-title"><span>PM2.5 · 美国标准 AQI</span><strong>--</strong></div><div class="weather-aqi-note">正在获取空气质量...</div></div><h4 id="weatherForecastTitle" class="weather-forecast-title" hidden></h4><div id="weatherForecast" class="weather-forecast"></div><div id="weatherRefreshStatus" class="weather-desc" role="status" hidden></div><div class="weather-actions"><button id="btnWeatherRefresh">↻ 刷新天气</button><button id="btnWeatherLocate">⌖ 重新定位</button></div></div>
     </section>
 
     <!-- 模块 4：每日英语 -->
@@ -3070,9 +3079,7 @@
       ['I’m open to suggestions.', '我愿意听取建议。']
     ];
 
-      function renderDailyEnglish() {
-      const now = new Date();
-      const dayNumber = Math.floor(new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 86400000);
+    function renderDailyEnglish(now, dayNumber) {
       const start = (dayNumber * 10) % IELTS_WORDS.length;
       const words = Array.from({ length: 10 }, (_, i) => IELTS_WORDS[(start + i) % IELTS_WORDS.length]);
       document.getElementById('dailyEnglishDate').textContent = `${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日`;
@@ -3109,7 +3116,6 @@
       const button = e.target.closest('[data-speak-sentence]');
       if (button) speakAmericanEnglish(button.dataset.speakSentence, button);
     });
-    renderDailyEnglish();
 
     /* 每日艺术：公开馆藏，按本地日期轮换；图片均来自大都会艺术博物馆。 */
     const DAILY_ARTWORKS = [
@@ -3120,13 +3126,7 @@
       { id:437853, title:'威尼斯：从安康圣母教堂门廊望去', artist:'约瑟夫·马洛德·威廉·透纳', year:'约1835', image:'DP169568.jpg', artistNote:'英国浪漫主义画家，以对光线、大气和水面变化的描绘闻名。', note:'建筑在柔和的光线中逐渐消融，水面反射让天空与城市连为一体。画面强调的是光与空气的感受。' },
       { id:437998, title:'橄榄树', artist:'文森特·梵高', year:'1889', image:'DT1946.jpg', artistNote:'梵高在圣雷米时期多次描绘橄榄园，将自然景物转化为富有情绪的线条。', note:'扭曲的树干和起伏的地面充满动势。尝试沿着笔触的方向观看，会发现整片树林像在呼吸。' }
     ];
-    let dailyArtDate = '';
-    function renderDailyArt() {
-      const now = new Date();
-      const dateKey = `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}`;
-      if (dateKey === dailyArtDate) return;
-      dailyArtDate = dateKey;
-      const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    function renderDailyArt(now, day) {
       const art = DAILY_ARTWORKS[day % DAILY_ARTWORKS.length];
       document.getElementById('dailyArtContent').innerHTML = `
         <div class="daily-art-date">${escapeHtml(now.toLocaleDateString('zh-CN'))} · 每日一作</div>
@@ -3139,15 +3139,39 @@
       const image = document.querySelector('.daily-art-image');
       image.onerror = () => { image.hidden = true; image.insertAdjacentHTML('afterend', '<p class="daily-art-credit">图片暂时无法加载，请通过下方馆藏链接欣赏原作。</p>'); };
     }
-    renderDailyArt();
-    setInterval(renderDailyArt, 60000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) renderDailyArt(); });
 
     /* ================= 模块 5：当地天气与空气质量 ================= */
     let weatherCoordinates = null;
     const WEATHER_LOCATION_KEY = 'dashboard_weather_location_v1';
     let weatherRequestId = 0;
     let weatherLocationId = 0;
+    let weatherRequestedAt = 0;
+    let weatherRequestedDay;
+    let displayedWeather = false;
+    let displayedAir = false;
+    const WEATHER_REFRESH_INTERVAL = 15 * 60 * 1000;
+    const weatherForecast = document.getElementById('weatherForecast');
+    const weatherForecastTitle = document.getElementById('weatherForecastTitle');
+    const weatherRefreshStatus = document.getElementById('weatherRefreshStatus');
+
+    function updateWeatherLocationLabel(coords) {
+      const location = coords.name || `当前位置（${coords.latitude.toFixed(2)}, ${coords.longitude.toFixed(2)}）`;
+      document.getElementById('weatherLocation').textContent = location;
+      weatherForecastTitle.textContent = `${coords.city || location} · 未来四天预报`;
+    }
+
+    async function resolveWeatherCity(coords) {
+      try {
+        const query = new URLSearchParams({ latitude: coords.latitude.toFixed(2), longitude: coords.longitude.toFixed(2), localityLanguage: 'zh' });
+        const place = await fetchWeatherJson(`https://api.bigdatacloud.net/data/reverse-geocode-client?${query}`);
+        const city = (place.city || place.locality || '').trim();
+        if (!city || coords !== weatherCoordinates) return;
+        coords.name = city;
+        coords.city = city;
+        try { localStorage.setItem(WEATHER_LOCATION_KEY, JSON.stringify(coords)); } catch {}
+        updateWeatherLocationLabel(coords);
+      } catch { /* 坐标仍可用于天气预报。 */ }
+    }
     async function fetchWeatherJson(url) {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 15000);
@@ -3173,17 +3197,28 @@
     }
     async function loadWeather(coords = weatherCoordinates) {
       if (!coords) return requestWeatherLocation();
+      const locationChanged = coords !== weatherCoordinates || !weatherRequestedAt;
       weatherCoordinates = coords;
+      weatherRequestedAt = Date.now();
+      weatherRequestedDay = new Date().toDateString();
+      updateWeatherLocationLabel(coords);
       try { localStorage.setItem(WEATHER_LOCATION_KEY, JSON.stringify(coords)); } catch {}
       const requestId = ++weatherRequestId;
-      const location = coords.name || `当前位置（${coords.latitude.toFixed(2)}, ${coords.longitude.toFixed(2)}）`;
-      document.getElementById('weatherLocation').textContent = location;
+      if (locationChanged) {
+        displayedWeather = displayedAir = false;
+        weatherForecast.replaceChildren();
+        weatherForecastTitle.hidden = true;
+        if (!coords.name) resolveWeatherCity(coords);
+      }
       const currentEl = document.getElementById('weatherCurrent');
       const aqiEl = document.getElementById('weatherAqi');
-      currentEl.textContent = '正在加载天气…';
-      aqiEl.className = 'weather-aqi moderate';
-      aqiEl.textContent = '正在加载空气质量…';
-      document.getElementById('weatherForecast').innerHTML = '';
+      if (!displayedWeather) currentEl.textContent = '正在加载天气…';
+      if (!displayedAir) {
+        aqiEl.className = 'weather-aqi moderate';
+        aqiEl.textContent = '正在加载空气质量…';
+      }
+      weatherRefreshStatus.hidden = true;
+      const stale = [];
       const baseQuery = `latitude=${coords.latitude}&longitude=${coords.longitude}&timezone=auto`;
       await Promise.allSettled([
         (async () => {
@@ -3195,9 +3230,13 @@
             const [icon, desc] = weatherCodeText(current.weather_code);
             const number = value => value == null ? '--' : Math.round(value);
             currentEl.innerHTML = `<span class="weather-icon">${icon}</span><div><div class="weather-temp">${number(current.temperature_2m)}°C</div><div class="weather-desc">${desc} · 体感 ${number(current.apparent_temperature)}°C · 风速 ${number(current.wind_speed_10m)} km/h</div></div>`;
-            document.getElementById('weatherForecast').innerHTML = (weather.daily?.time || []).map((date, i) => `<div class="weather-day"><div>${i === 0 ? '今天' : escapeHtml(date.slice(5))}</div><div>${weatherCodeText(weather.daily.weather_code[i])[0]}</div><div class="weather-day-temp">${number(weather.daily.temperature_2m_max[i])}° / ${number(weather.daily.temperature_2m_min[i])}°</div></div>`).join('');
+            weatherForecast.innerHTML = (weather.daily?.time || []).map((date, i) => `<div class="weather-day"><div>${i === 0 ? '今天' : escapeHtml(date.slice(5))}</div><div>${weatherCodeText(weather.daily.weather_code[i])[0]}</div><div class="weather-day-temp">${number(weather.daily.temperature_2m_max[i])}° / ${number(weather.daily.temperature_2m_min[i])}°</div></div>`).join('');
+            weatherForecastTitle.hidden = !weatherForecast.children.length;
+            displayedWeather = true;
           } catch (error) {
-            if (requestId === weatherRequestId) currentEl.textContent = `天气加载失败：${error.message}`;
+            if (requestId !== weatherRequestId) return;
+            if (displayedWeather) stale.push('天气');
+            else currentEl.textContent = `天气加载失败：${error.message}`;
           }
         })(),
         (async () => {
@@ -3209,11 +3248,18 @@
             const aq = pm25UsAqi(pm);
             aqiEl.className = `weather-aqi ${aq.className}`;
             aqiEl.innerHTML = `<div class="weather-aqi-title"><span>PM2.5 · 美国标准 AQI</span><strong>${aq.aqi}</strong></div><div class="weather-aqi-note">PM2.5 ${Number(pm).toFixed(1)} μg/m³ · ${aq.label}<br>基于当前模型浓度估算，并非官方监测站实时 AQI</div>`;
+            displayedAir = true;
           } catch (error) {
-            if (requestId === weatherRequestId) aqiEl.textContent = `空气质量加载失败：${error.message}`;
+            if (requestId !== weatherRequestId) return;
+            if (displayedAir) stale.push('空气质量');
+            else aqiEl.textContent = `空气质量加载失败：${error.message}`;
           }
         })()
       ]);
+      if (requestId === weatherRequestId && stale.length) {
+        weatherRefreshStatus.textContent = `${stale.join('、')}更新失败，仍显示上次数据。`;
+        weatherRefreshStatus.hidden = false;
+      }
     }
     function requestWeatherLocation() {
       const locationId = ++weatherLocationId;
@@ -3255,7 +3301,7 @@
         cityResults.replaceChildren(new Option('请选择城市', ''));
         (data.results || []).forEach(city => {
           const label = [city.name, city.admin1, city.country].filter(Boolean).join(' · ');
-          cityResults.add(new Option(label, JSON.stringify({ latitude: city.latitude, longitude: city.longitude, name: label })));
+           cityResults.add(new Option(label, JSON.stringify({ latitude: city.latitude, longitude: city.longitude, name: label, city: city.name })));
         });
         cityResults.hidden = !data.results?.length;
         cityStatus.textContent = data.results?.length ? '请选择匹配的位置' : '未找到城市，可尝试英文或拼音名称';
@@ -3275,6 +3321,24 @@
     } catch {}
     if (weatherCoordinates) loadWeather();
     else requestWeatherLocation();
+
+    let lastContentDay;
+    function refreshDashboardContent() {
+      const now = new Date();
+      const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+      if (lastContentDay !== day) {
+        lastContentDay = day;
+        renderDailyEnglish(now, day);
+        renderDailyArt(now, day);
+      }
+      if (weatherCoordinates && (now.getTime() - weatherRequestedAt >= WEATHER_REFRESH_INTERVAL || now.toDateString() !== weatherRequestedDay)) {
+        loadWeather();
+      }
+    }
+    refreshDashboardContent();
+    setInterval(refreshDashboardContent, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDashboardContent(); });
+    window.addEventListener('pageshow', refreshDashboardContent);
 
     /* ================= 模块 4：待办清单与便签 ================= */
     function ensureNotes() {
